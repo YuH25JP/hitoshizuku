@@ -71,7 +71,7 @@ export default function HistoryScreen() {
   const handleLoadAndEdit = (item: SavedPreset | BrewHistoryEntry) => {
     replaceInput(item.input, item.title);
     void feedbackHaptics.onControlTap();
-    router.navigate('/(tabs)/index');
+    router.navigate('/');
   };
 
   const handleLoadAndBrew = (item: SavedPreset | BrewHistoryEntry) => {
@@ -87,7 +87,7 @@ export default function HistoryScreen() {
     const tunedInput = applyTasteFeedback(entry.input, entry.feedback);
     replaceInput(tunedInput, `${entry.title}（味補正）`);
     void feedbackHaptics.onControlTap();
-    router.navigate('/(tabs)/index');
+    router.navigate('/');
   };
 
   const topPadding =
