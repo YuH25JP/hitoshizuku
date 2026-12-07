@@ -1,18 +1,34 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { useColorScheme } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { Colors } from '@/constants/theme';
+import { BrewSessionProvider } from '@/state/brew-session';
 
-SplashScreen.preventAutoHideAsync();
-
-export default function TabLayout() {
+export default function RootLayout() {
   const colorScheme = useColorScheme();
+  const palette = Colors[colorScheme === 'dark' ? 'dark' : 'light'];
+
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
+      <BrewSessionProvider>
+        <Stack
+          screenOptions={{
+            headerStyle: { backgroundColor: palette.background },
+            headerTintColor: palette.text,
+            headerShadowVisible: false,
+            contentStyle: { backgroundColor: palette.background },
+          }}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="brew"
+            options={{
+              title: '抽出ガイド・タイマー',
+              presentation: 'modal',
+              headerBackButtonDisplayMode: 'minimal',
+            }}
+          />
+        </Stack>
+      </BrewSessionProvider>
     </ThemeProvider>
   );
 }
