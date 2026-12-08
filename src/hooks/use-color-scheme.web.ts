@@ -1,18 +1,29 @@
 import { useSyncExternalStore } from 'react';
 import { useColorScheme as useRNColorScheme } from 'react-native';
 
+import { useResolvedColorScheme } from '@/state/app-settings';
+
 const emptySubscribe = () => () => {};
 
 /**
- * To support static rendering, this value needs to be re-calculated on the client side for web
+ * Web 静的レンダリング対応：ハイドレーション後にユーザー設定またはシステム設定を反映する
  */
-export function useColorScheme() {
+export function useColorScheme(): 'light' | 'dark' {
   const hasHydrated = useSyncExternalStore(
     emptySubscribe,
     () => true,
     () => false,
   );
-  const colorScheme = useRNColorScheme();
+  const overridden = useResolvedColorScheme();
+  const systemScheme = useRNColorScheme();
 
-  return hasHydrated ? colorScheme : 'light';
+  if (!hasHydrated) {
+    return 'light';
+  }
+
+  if (overridden !== null) {
+    return overridden;
+  }
+
+  return systemScheme === 'dark' ? 'dark' : 'light';
 }

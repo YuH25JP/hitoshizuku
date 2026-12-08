@@ -1,0 +1,75 @@
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+
+import {
+  DEFAULT_APP_SETTINGS,
+  normalizeAppSettings,
+  resolveColorScheme,
+  settingsStore,
+} from '@/services/settings-store';
+
+describe('settings-store', () => {
+  beforeEach(() => {
+    settingsStore.reset();
+  });
+
+  it('returns default settings initially', () => {
+    expect(settingsStore.get()).toEqual(DEFAULT_APP_SETTINGS);
+  });
+
+  it('persists theme preference updates and notifies subscribers', () => {
+    const listener = jest.fn();
+    const unsubscribe = settingsStore.subscribe(listener);
+
+    settingsStore.setValue('themePreference', 'dark');
+    expect(settingsStore.get().themePreference).toBe('dark');
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    settingsStore.setValue('themePreference', 'light');
+    expect(settingsStore.get().themePreference).toBe('light');
+    expect(listener).toHaveBeenCalledTimes(2);
+
+    unsubscribe();
+    settingsStore.setValue('themePreference', 'system');
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it('maintains reference stability when reading unchanged snapshots', () => {
+    settingsStore.setValue('themePreference', 'dark');
+    const first = settingsStore.get();
+    const second = settingsStore.get();
+    expect(first).toBe(second);
+  });
+
+  it('normalizes invalid or partial persisted data safely', () => {
+    expect(normalizeAppSettings(null)).toEqual(DEFAULT_APP_SETTINGS);
+    expect(normalizeAppSettings('invalid')).toEqual(DEFAULT_APP_SETTINGS);
+    expect(normalizeAppSettings({ themePreference: 'unknown' })).toEqual(
+      DEFAULT_APP_SETTINGS,
+    );
+    expect(normalizeAppSettings({ themePreference: 'dark', extra: 123 })).toEqual({
+      themePreference: 'dark',
+    });
+  });
+
+  it('resets settings back to defaults', () => {
+    settingsStore.update({ themePreference: 'dark' });
+    expect(settingsStore.get().themePreference).toBe('dark');
+
+    settingsStore.reset();
+    expect(settingsStore.get()).toEqual(DEFAULT_APP_SETTINGS);
+  });
+});
+
+describe('resolveColorScheme', () => {
+  it('follows system color scheme when preference is system', () => {
+    expect(resolveColorScheme('system', 'dark')).toBe('dark');
+    expect(resolveColorScheme('system', 'light')).toBe('light');
+    expect(resolveColorScheme('system', null)).toBe('light');
+    expect(resolveColorScheme('system', undefined)).toBe('light');
+  });
+
+  it('overrides system color scheme when light or dark is explicitly chosen', () => {
+    expect(resolveColorScheme('dark', 'light')).toBe('dark');
+    expect(resolveColorScheme('light', 'dark')).toBe('light');
+  });
+});

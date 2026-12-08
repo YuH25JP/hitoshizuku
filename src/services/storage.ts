@@ -35,9 +35,22 @@ function resolveDefaultAdapter(): KeyValueStorageAdapter {
   if (
     typeof globalThis !== 'undefined' &&
     'localStorage' in globalThis &&
-    globalThis.localStorage !== undefined
+    globalThis.localStorage !== undefined &&
+    typeof globalThis.localStorage.getItem === 'function' &&
+    typeof globalThis.localStorage.setItem === 'function' &&
+    typeof globalThis.localStorage.removeItem === 'function'
   ) {
-    return globalThis.localStorage;
+    try {
+      const probeKey = '__hitoshizuku_storage_probe__';
+      globalThis.localStorage.setItem(probeKey, '1');
+      const ok = globalThis.localStorage.getItem(probeKey) === '1';
+      globalThis.localStorage.removeItem(probeKey);
+      if (ok) {
+        return globalThis.localStorage;
+      }
+    } catch {
+      // ストレージ利用不可（プライベートブラウズやテスト環境等）はメモリフォールバックへ移行
+    }
   }
 
   return memoryStorageAdapter;

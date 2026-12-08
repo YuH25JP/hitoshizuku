@@ -1,15 +1,18 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
-import { useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 
 import { Colors } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { AppSettingsProvider } from '@/state/app-settings';
 import { BrewSessionProvider } from '@/state/brew-session';
 
-export default function RootLayout() {
+function RootNavigator() {
   const colorScheme = useColorScheme();
-  const palette = Colors[colorScheme === 'dark' ? 'dark' : 'light'];
+  const palette = Colors[colorScheme];
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
       <BrewSessionProvider>
         <Stack
           screenOptions={{
@@ -30,5 +33,13 @@ export default function RootLayout() {
         </Stack>
       </BrewSessionProvider>
     </ThemeProvider>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <AppSettingsProvider>
+      <RootNavigator />
+    </AppSettingsProvider>
   );
 }
