@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -112,8 +113,17 @@ function BrewTimerContent() {
               onValueChange={setHapticsEnabled}
               trackColor={{
                 false: theme.backgroundSelected,
-                true: theme.accent,
+                true:
+                  Platform.OS === 'android' ? theme.accentSoft : theme.accent,
               }}
+              thumbColor={
+                Platform.OS === 'android'
+                  ? hapticsEnabled
+                    ? theme.accent
+                    : theme.textSecondary
+                  : '#FFFFFF'
+              }
+              ios_backgroundColor={theme.backgroundSelected}
             />
           </View>
         </View>

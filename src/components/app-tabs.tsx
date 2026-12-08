@@ -11,7 +11,16 @@ export default function AppTabs() {
     <NativeTabs
       backgroundColor={colors.background}
       indicatorColor={colors.accentSoft}
-      labelStyle={{ selected: { color: colors.accent } }}>
+      rippleColor={colors.accentSoft}
+      tintColor={colors.accent}
+      iconColor={{
+        default: colors.textSecondary,
+        selected: colors.accent,
+      }}
+      labelStyle={{
+        default: { color: colors.textSecondary },
+        selected: { color: colors.accent },
+      }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>レシピ作成</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
