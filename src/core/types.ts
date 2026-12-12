@@ -47,6 +47,18 @@ export type PourRole =
   | 'immersion_pour'
   | 'steep_and_press';
 
+/** 注湯ステップメモの多言語キー識別子 */
+export type PourNoteKey =
+  | PourRole
+  | 'bloom_fresh_beans'
+  | 'french_press_steep'
+  | 'aeropress_press';
+
+/** ミルクリック数表示用の構造化メタデータ */
+export type GrinderClicksSpec =
+  | { kind: 'range'; min: number; max: number }
+  | { kind: 'dial'; dial: string; clicks: number };
+
 /** 将来拡張用: 単位系 (SPEC.md §5.1) */
 export type MassUnit = 'g' | 'oz';
 export type TemperatureUnit = 'C' | 'F';
@@ -100,6 +112,8 @@ export interface GrindSetting {
   micronEstimate: number;
   /** 選択ミルのクリック数目安（generic 時は undefined） */
   grinderClicks?: string;
+  /** 選択ミルのクリック数目安（多言語表示用の構造化データ） */
+  grinderClicksSpec?: GrinderClicksSpec;
 }
 
 /** 注湯スケジュールの1ステップ (SPEC.md §2.3, §4.3) */
@@ -118,6 +132,8 @@ export interface PourStep {
   role: PourRole;
   /** UI表示用の日本語役割メモ */
   noteJa: string;
+  /** UI表示用の多言語メモキー */
+  noteKey?: PourNoteKey;
 }
 
 /** 4:6スケジュール単体出力 (SPEC.md §4.3) */

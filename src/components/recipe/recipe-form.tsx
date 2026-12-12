@@ -1,17 +1,13 @@
 import { Host, Slider } from '@expo/ui';
+import type { TFunction } from 'i18next';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { MinTouchTarget, Spacing } from '@/constants/theme';
 import {
-  BREW_METHOD_LABELS,
   DEFAULT_SERVING_SIZE_G,
-  GRINDER_MODEL_LABELS,
-  PROCESS_LABELS,
   resolveTargetBeverageG,
-  ROAST_LEVEL_LABELS,
-  STRENGTH_LEVEL_LABELS,
-  WATER_HARDNESS_LABELS,
   type BrewInput,
   type BrewMethod,
   type CoffeeProcess,
@@ -22,6 +18,14 @@ import {
 } from '@/core';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
+import {
+  getBrewMethodLabel,
+  getGrinderModelLabel,
+  getProcessLabel,
+  getRoastLevelLabel,
+  getStrengthLevelLabel,
+  getWaterHardnessLabel,
+} from '@/i18n/core-labels';
 
 export interface RecipeFormProps {
   input: BrewInput;
@@ -52,26 +56,26 @@ const BEVERAGE_STEP_G = 15;
 const DAYS_SINCE_ROAST_MIN = 1;
 const DAYS_SINCE_ROAST_MAX = 60;
 
-function formatTasteBalanceLabel(balance: number): string {
+function formatTasteBalanceLabel(t: TFunction, balance: number): string {
   if (balance <= -0.65) {
-    return '酸味';
+    return t('recipeForm.tasteBalanceLabels.acidity');
   }
   if (balance <= -0.2) {
-    return 'やや酸味';
+    return t('recipeForm.tasteBalanceLabels.slightlyAcidity');
   }
   if (balance < 0.2) {
-    return '標準';
+    return t('recipeForm.tasteBalanceLabels.balanced');
   }
   if (balance < 0.65) {
-    return 'やや甘味';
+    return t('recipeForm.tasteBalanceLabels.slightlySweet');
   }
-  return '甘味・コク';
+  return t('recipeForm.tasteBalanceLabels.sweetBody');
 }
 
-function formatCupsLabel(beverageG: number): string {
+function formatCupsLabel(t: TFunction, beverageG: number): string {
   const cups = beverageG / DEFAULT_SERVING_SIZE_G;
   const formatted = cups.toFixed(1).replace(/\.0$/, '');
-  return `約${formatted}杯`;
+  return t('recipeForm.approxCups', { count: formatted });
 }
 
 interface SliderFieldProps {
@@ -156,6 +160,7 @@ function SliderField({
 
 export function RecipeForm({ input, onChange }: RecipeFormProps) {
   const theme = useTheme();
+  const { t } = useTranslation();
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   const currentBeverageG = Math.max(
@@ -184,7 +189,9 @@ export function RecipeForm({ input, onChange }: RecipeFormProps) {
       ]}>
       {/* 抽出器具 */}
       <View style={styles.fieldGroup}>
-        <Text style={[styles.label, { color: theme.text }]}>抽出器具</Text>
+        <Text style={[styles.label, { color: theme.text }]}>
+          {t('recipeForm.brewMethod')}
+        </Text>
         <View style={styles.chipWrap}>
           {BREW_METHODS.map((method) => {
             const selected = input.brewMethod === method;
@@ -206,7 +213,7 @@ export function RecipeForm({ input, onChange }: RecipeFormProps) {
                     styles.chipText,
                     { color: selected ? theme.onAccent : theme.text },
                   ]}>
-                  {BREW_METHOD_LABELS[method]}
+                  {getBrewMethodLabel(t, method)}
                 </Text>
               </Pressable>
             );
@@ -216,8 +223,11 @@ export function RecipeForm({ input, onChange }: RecipeFormProps) {
 
       {/* 仕上がり量 */}
       <SliderField
-        label="仕上がり量"
-        valueLabel={`${currentBeverageG} g（${formatCupsLabel(currentBeverageG)}）`}
+        label={t('recipeForm.targetBeverage')}
+        valueLabel={t('recipeForm.targetBeverageValue', {
+          grams: currentBeverageG,
+          cups: formatCupsLabel(t, currentBeverageG),
+        })}
         value={currentBeverageG}
         min={BEVERAGE_MIN_G}
         max={BEVERAGE_MAX_G}
@@ -241,15 +251,15 @@ export function RecipeForm({ input, onChange }: RecipeFormProps) {
 
       {/* 焙煎度 */}
       <SliderField
-        label="焙煎度"
-        valueLabel={ROAST_LEVEL_LABELS[input.roastLevel]}
+        label={t('recipeForm.roastLevel')}
+        valueLabel={getRoastLevelLabel(t, input.roastLevel)}
         value={currentRoastIndex}
         min={0}
         max={ROAST_LEVELS.length - 1}
         step={1}
-        minLabel="浅煎り"
-        midLabel="中煎り"
-        maxLabel="深煎り"
+        minLabel={t('recipeForm.roastMin')}
+        midLabel={t('recipeForm.roastMid')}
+        maxLabel={t('recipeForm.roastMax')}
         onValueChange={(nextValue) => {
           const index = Math.max(
             0,
@@ -264,15 +274,18 @@ export function RecipeForm({ input, onChange }: RecipeFormProps) {
 
       {/* 味のバランス (4:6 前半配分) */}
       <SliderField
-        label="味のバランス（酸味 ↔ 甘味）"
-        valueLabel={`${formatTasteBalanceLabel(input.tasteBalance)} (${formattedTasteBalance})`}
+        label={t('recipeForm.tasteBalance')}
+        valueLabel={t('recipeForm.tasteBalanceValue', {
+          label: formatTasteBalanceLabel(t, input.tasteBalance),
+          value: formattedTasteBalance,
+        })}
         value={input.tasteBalance}
         min={-1}
         max={1}
         step={0.1}
-        minLabel="酸味"
-        midLabel="標準"
-        maxLabel="甘味・コク"
+        minLabel={t('recipeForm.tasteMin')}
+        midLabel={t('recipeForm.tasteMid')}
+        maxLabel={t('recipeForm.tasteMax')}
         onValueChange={(nextValue) => {
           const rounded = Math.round(nextValue * 10) / 10;
           const clamped = Math.max(-1, Math.min(1, rounded));
@@ -285,15 +298,15 @@ export function RecipeForm({ input, onChange }: RecipeFormProps) {
 
       {/* 濃さ・ボディ (4:6 後半分割数) */}
       <SliderField
-        label="濃さ・ボディ"
-        valueLabel={STRENGTH_LEVEL_LABELS[input.strengthLevel]}
+        label={t('recipeForm.strength')}
+        valueLabel={getStrengthLevelLabel(t, input.strengthLevel)}
         value={input.strengthLevel}
         min={1}
         max={3}
         step={1}
-        minLabel="すっきり"
-        midLabel="バランス"
-        maxLabel="リッチ"
+        minLabel={t('recipeForm.strengthMin')}
+        midLabel={t('recipeForm.strengthMid')}
+        maxLabel={t('recipeForm.strengthMax')}
         onValueChange={(nextValue) => {
           const clamped = Math.max(
             1,
@@ -315,8 +328,8 @@ export function RecipeForm({ input, onChange }: RecipeFormProps) {
         ]}>
         <Text style={[styles.advancedToggleText, { color: theme.textSecondary }]}>
           {showAdvanced
-            ? '▲ 詳細条件（精製・ミル・水質・経過日数）を閉じる'
-            : '▼ 詳細条件（精製・ミル・水質・経過日数）を設定'}
+            ? t('recipeForm.advancedOpen')
+            : t('recipeForm.advancedClosed')}
         </Text>
       </Pressable>
 
@@ -324,7 +337,9 @@ export function RecipeForm({ input, onChange }: RecipeFormProps) {
         <View style={styles.advancedSection}>
           {/* 精製方法 */}
           <View style={styles.fieldGroup}>
-            <Text style={[styles.label, { color: theme.text }]}>精製方法</Text>
+            <Text style={[styles.label, { color: theme.text }]}>
+              {t('recipeForm.process')}
+            </Text>
             <View style={styles.chipWrap}>
               {PROCESSES.map((proc) => {
                 const selected = (input.process ?? 'washed') === proc;
@@ -347,7 +362,7 @@ export function RecipeForm({ input, onChange }: RecipeFormProps) {
                         styles.chipText,
                         { color: selected ? theme.onAccent : theme.text },
                       ]}>
-                      {PROCESS_LABELS[proc]}
+                      {getProcessLabel(t, proc)}
                     </Text>
                   </Pressable>
                 );
@@ -357,7 +372,9 @@ export function RecipeForm({ input, onChange }: RecipeFormProps) {
 
           {/* ミル機種 */}
           <View style={styles.fieldGroup}>
-            <Text style={[styles.label, { color: theme.text }]}>ミル機種</Text>
+            <Text style={[styles.label, { color: theme.text }]}>
+              {t('recipeForm.grinderModel')}
+            </Text>
             <View style={styles.chipWrap}>
               {GRINDERS.map((grinder) => {
                 const selected = (input.grinderModel ?? 'generic') === grinder;
@@ -380,7 +397,7 @@ export function RecipeForm({ input, onChange }: RecipeFormProps) {
                         styles.chipText,
                         { color: selected ? theme.onAccent : theme.text },
                       ]}>
-                      {GRINDER_MODEL_LABELS[grinder]}
+                      {getGrinderModelLabel(t, grinder)}
                     </Text>
                   </Pressable>
                 );
@@ -390,7 +407,9 @@ export function RecipeForm({ input, onChange }: RecipeFormProps) {
 
           {/* 水質 */}
           <View style={styles.fieldGroup}>
-            <Text style={[styles.label, { color: theme.text }]}>水質</Text>
+            <Text style={[styles.label, { color: theme.text }]}>
+              {t('recipeForm.waterHardness')}
+            </Text>
             <View style={styles.row}>
               {WATER_TYPES.map((water) => {
                 const selected = (input.waterHardnessType ?? 'soft') === water;
@@ -413,7 +432,7 @@ export function RecipeForm({ input, onChange }: RecipeFormProps) {
                         styles.chipText,
                         { color: selected ? theme.onAccent : theme.text },
                       ]}>
-                      {WATER_HARDNESS_LABELS[water]}
+                      {getWaterHardnessLabel(t, water)}
                     </Text>
                   </Pressable>
                 );
@@ -423,15 +442,17 @@ export function RecipeForm({ input, onChange }: RecipeFormProps) {
 
           {/* 焙煎後経過日数 */}
           <SliderField
-            label="焙煎後の経過日数"
-            valueLabel={`${currentDaysSinceRoast} 日目`}
+            label={t('recipeForm.daysSinceRoast')}
+            valueLabel={t('recipeForm.daysSinceRoastValue', {
+              count: currentDaysSinceRoast,
+            })}
             value={currentDaysSinceRoast}
             min={DAYS_SINCE_ROAST_MIN}
             max={DAYS_SINCE_ROAST_MAX}
             step={1}
-            minLabel="1日（新鮮）"
-            midLabel="14日"
-            maxLabel="60日（エイジング）"
+            minLabel={t('recipeForm.daysMin')}
+            midLabel={t('recipeForm.daysMid')}
+            maxLabel={t('recipeForm.daysMax')}
             onValueChange={(nextValue) => {
               const clamped = Math.max(
                 DAYS_SINCE_ROAST_MIN,

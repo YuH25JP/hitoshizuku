@@ -9,7 +9,13 @@ import {
   POUR_ROLE_NOTES,
 } from './constants';
 import { clamp } from './mass-balance';
-import type { PourRole, PourStep, Schedule46Result, StrengthLevel } from './types';
+import type {
+  PourNoteKey,
+  PourRole,
+  PourStep,
+  Schedule46Result,
+  StrengthLevel,
+} from './types';
 
 export interface Build46ScheduleParams {
   /** 総投入湯量 W_{total} [g] */
@@ -119,10 +125,11 @@ export function build46Schedule(params: Build46ScheduleParams): Schedule46Result
     }
 
     const baseNote = POUR_ROLE_NOTES[role];
-    const noteJa =
-      stepNumber === 1 && bloomExtraSec > 0
-        ? `${baseNote}（新鮮豆のため蒸らし+5秒）`
-        : baseNote;
+    const isFreshBloom = stepNumber === 1 && bloomExtraSec > 0;
+    const noteJa = isFreshBloom
+      ? `${baseNote}（新鮮豆のため蒸らし+5秒）`
+      : baseNote;
+    const noteKey: PourNoteKey = isFreshBloom ? 'bloom_fresh_beans' : role;
 
     steps.push({
       step: stepNumber,
@@ -132,6 +139,7 @@ export function build46Schedule(params: Build46ScheduleParams): Schedule46Result
       targetTotalG: cumulativeG,
       role,
       noteJa,
+      noteKey,
     });
   }
 

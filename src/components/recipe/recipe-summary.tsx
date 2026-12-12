@@ -1,8 +1,13 @@
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { formatSecondsAsMmSs, type BrewRecipe } from '@/core';
 import { useTheme } from '@/hooks/use-theme';
+import {
+  formatGrinderClicks,
+  getGrindProfileLabel,
+} from '@/i18n/core-labels';
 
 export interface RecipeSummaryProps {
   recipe: BrewRecipe;
@@ -10,6 +15,8 @@ export interface RecipeSummaryProps {
 
 export function RecipeSummary({ recipe }: RecipeSummaryProps) {
   const theme = useTheme();
+  const { t } = useTranslation();
+  const grinderClicksText = formatGrinderClicks(t, recipe.grindSetting);
 
   return (
     <View
@@ -22,7 +29,7 @@ export function RecipeSummary({ recipe }: RecipeSummaryProps) {
       ]}>
       <View style={styles.headerRow}>
         <Text style={[styles.sectionTitle, { color: theme.text }]}>
-          算出レシピ
+          {t('recipeSummary.title')}
         </Text>
         <View
           style={[
@@ -32,7 +39,9 @@ export function RecipeSummary({ recipe }: RecipeSummaryProps) {
           <Text
             selectable
             style={[styles.ratioText, { color: theme.accent }]}>
-            湯粉比 1 : {recipe.brewRatio.toFixed(1)}
+            {t('recipeSummary.brewRatio', {
+              ratio: recipe.brewRatio.toFixed(1),
+            })}
           </Text>
         </View>
       </View>
@@ -44,13 +53,13 @@ export function RecipeSummary({ recipe }: RecipeSummaryProps) {
             { backgroundColor: theme.background, borderColor: theme.border },
           ]}>
           <Text style={[styles.metricLabel, { color: theme.textSecondary }]}>
-            コーヒー粉量
+            {t('recipeSummary.coffeeDose')}
           </Text>
           <Text
             selectable
             style={[styles.metricValue, { color: theme.text }]}>
             {recipe.coffeeDoseG.toFixed(1)}
-            <Text style={styles.metricUnit}> g</Text>
+            <Text style={styles.metricUnit}> {t('common.gramsUnit')}</Text>
           </Text>
         </View>
 
@@ -60,13 +69,13 @@ export function RecipeSummary({ recipe }: RecipeSummaryProps) {
             { backgroundColor: theme.background, borderColor: theme.border },
           ]}>
           <Text style={[styles.metricLabel, { color: theme.textSecondary }]}>
-            総投入湯量
+            {t('recipeSummary.totalWater')}
           </Text>
           <Text
             selectable
             style={[styles.metricValue, { color: theme.text }]}>
             {recipe.totalWaterG}
-            <Text style={styles.metricUnit}> g</Text>
+            <Text style={styles.metricUnit}> {t('common.gramsUnit')}</Text>
           </Text>
         </View>
 
@@ -76,13 +85,13 @@ export function RecipeSummary({ recipe }: RecipeSummaryProps) {
             { backgroundColor: theme.background, borderColor: theme.border },
           ]}>
           <Text style={[styles.metricLabel, { color: theme.textSecondary }]}>
-            推奨湯温
+            {t('recipeSummary.waterTemp')}
           </Text>
           <Text
             selectable
             style={[styles.metricValue, { color: theme.accent }]}>
             {recipe.waterTempC}
-            <Text style={styles.metricUnit}> ℃</Text>
+            <Text style={styles.metricUnit}> {t('common.celsiusUnit')}</Text>
           </Text>
         </View>
 
@@ -92,7 +101,7 @@ export function RecipeSummary({ recipe }: RecipeSummaryProps) {
             { backgroundColor: theme.background, borderColor: theme.border },
           ]}>
           <Text style={[styles.metricLabel, { color: theme.textSecondary }]}>
-            目標完了時間
+            {t('recipeSummary.estimatedTime')}
           </Text>
           <Text
             selectable
@@ -109,37 +118,43 @@ export function RecipeSummary({ recipe }: RecipeSummaryProps) {
         ]}>
         <View style={styles.detailRow}>
           <Text style={[styles.detailLabel, { color: theme.textSecondary }]}>
-            挽き目目安
+            {t('recipeSummary.grindGuide')}
           </Text>
           <Text
             selectable
             style={[styles.detailValue, { color: theme.text }]}>
-            {recipe.grindSetting.labelJa}（約 {recipe.grindSetting.micronEstimate} μm）
+            {t('recipeSummary.grindValue', {
+              label: getGrindProfileLabel(t, recipe.grindSetting.profile),
+              micron: recipe.grindSetting.micronEstimate,
+            })}
           </Text>
         </View>
 
-        {recipe.grindSetting.grinderClicks !== undefined && (
+        {grinderClicksText !== undefined && (
           <View style={styles.detailRow}>
             <Text style={[styles.detailLabel, { color: theme.textSecondary }]}>
-              ミル目盛り
+              {t('recipeSummary.grinderDial')}
             </Text>
             <Text
               selectable
               style={[styles.detailValue, { color: theme.accent }]}>
-              {recipe.grindSetting.grinderClicks}
+              {grinderClicksText}
             </Text>
           </View>
         )}
 
         <View style={styles.detailRow}>
           <Text style={[styles.detailLabel, { color: theme.textSecondary }]}>
-            設計ターゲット
+            {t('recipeSummary.designTarget')}
           </Text>
           <Text
             selectable
             style={[styles.detailValue, { color: theme.textSecondary }]}>
-            仕上がり {recipe.targetBeverageG}g / 収率 {recipe.targetEyPercent.toFixed(1)}% / TDS{' '}
-            {recipe.targetTdsPercent.toFixed(2)}%
+            {t('recipeSummary.designTargetValue', {
+              beverageG: recipe.targetBeverageG,
+              ey: recipe.targetEyPercent.toFixed(1),
+              tds: recipe.targetTdsPercent.toFixed(2),
+            })}
           </Text>
         </View>
       </View>

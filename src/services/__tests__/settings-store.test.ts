@@ -4,6 +4,7 @@ import {
   DEFAULT_APP_SETTINGS,
   normalizeAppSettings,
   resolveColorScheme,
+  resolveLanguage,
   settingsStore,
 } from '@/services/settings-store';
 
@@ -48,15 +49,43 @@ describe('settings-store', () => {
     );
     expect(normalizeAppSettings({ themePreference: 'dark', extra: 123 })).toEqual({
       themePreference: 'dark',
+      languagePreference: 'system',
     });
+    expect(
+      normalizeAppSettings({ languagePreference: 'ja', extra: 123 }),
+    ).toEqual({
+      themePreference: 'system',
+      languagePreference: 'ja',
+    });
+    expect(normalizeAppSettings({ languagePreference: 'fr' })).toEqual(
+      DEFAULT_APP_SETTINGS,
+    );
   });
 
-  it('resets settings back to defaults', () => {
-    settingsStore.update({ themePreference: 'dark' });
-    expect(settingsStore.get().themePreference).toBe('dark');
+  it('persists language preference updates and resets back to defaults', () => {
+    settingsStore.setValue('languagePreference', 'en');
+    expect(settingsStore.get().languagePreference).toBe('en');
+
+    settingsStore.update({ themePreference: 'dark', languagePreference: 'ja' });
+    expect(settingsStore.get()).toEqual({
+      themePreference: 'dark',
+      languagePreference: 'ja',
+    });
 
     settingsStore.reset();
     expect(settingsStore.get()).toEqual(DEFAULT_APP_SETTINGS);
+  });
+});
+
+describe('resolveLanguage', () => {
+  it('follows device language when preference is system', () => {
+    expect(resolveLanguage('system', 'ja')).toBe('ja');
+    expect(resolveLanguage('system', 'en')).toBe('en');
+  });
+
+  it('overrides device language when ja or en is explicitly chosen', () => {
+    expect(resolveLanguage('ja', 'en')).toBe('ja');
+    expect(resolveLanguage('en', 'ja')).toBe('en');
   });
 });
 

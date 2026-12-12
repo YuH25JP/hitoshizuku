@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { MinTouchTarget, Spacing } from '@/constants/theme';
@@ -20,14 +21,15 @@ export function TimerControls({
   onSkipPrevious,
 }: TimerControlsProps) {
   const theme = useTheme();
+  const { t } = useTranslation();
 
-  let primaryLabel = '抽出スタート';
+  let primaryLabel = t('timerControls.start');
   if (status === 'running') {
-    primaryLabel = '一時停止';
+    primaryLabel = t('timerControls.pause');
   } else if (status === 'paused') {
-    primaryLabel = '抽出を再開';
+    primaryLabel = t('timerControls.resume');
   } else if (status === 'completed') {
-    primaryLabel = 'もう一度スタート';
+    primaryLabel = t('timerControls.restart');
   }
 
   return (
@@ -70,7 +72,7 @@ export function TimerControls({
             },
           ]}>
           <Text style={[styles.secondaryText, { color: theme.text }]}>
-            ◀ 前ステップ
+            {t('timerControls.previousStep')}
           </Text>
         </Pressable>
 
@@ -87,7 +89,7 @@ export function TimerControls({
             },
           ]}>
           <Text style={[styles.secondaryText, { color: theme.text }]}>
-            次へスキップ ▶
+            {t('timerControls.nextStep')}
           </Text>
         </Pressable>
 
@@ -103,7 +105,7 @@ export function TimerControls({
             },
           ]}>
           <Text style={[styles.secondaryText, { color: theme.danger }]}>
-            リセット
+            {t('timerControls.reset')}
           </Text>
         </Pressable>
       </View>

@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Platform,
   Pressable,
@@ -15,12 +16,12 @@ import { PourStepList } from '@/components/recipe/pour-step-list';
 import { TimerControls } from '@/components/timer/timer-controls';
 import { TimerDisplay } from '@/components/timer/timer-display';
 import { MaxContentWidth, MinTouchTarget, Spacing } from '@/constants/theme';
-import { BREW_METHOD_LABELS, ROAST_LEVEL_LABELS } from '@/core';
 import { useBrewFeedback } from '@/hooks/use-brew-feedback';
 import { useBrewTimer } from '@/hooks/use-brew-timer';
 import { useKeepBrewAwake } from '@/hooks/use-keep-brew-awake';
 import { useSavedRecipes } from '@/hooks/use-saved-recipes';
 import { useTheme } from '@/hooks/use-theme';
+import { getBrewMethodLabel, getRoastLevelLabel } from '@/i18n/core-labels';
 import { useBrewSession } from '@/state/brew-session';
 
 export default function BrewTimerScreen() {
@@ -32,6 +33,7 @@ export default function BrewTimerScreen() {
 function BrewTimerContent() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const { input, recipe, activeTitle } = useBrewSession();
   const { recordBrewHistory } = useSavedRecipes();
 
@@ -94,19 +96,25 @@ function BrewTimerContent() {
           <View style={styles.summaryInfo}>
             <Text style={[styles.summaryMethod, { color: theme.text }]}>
               {activeTitle ??
-                `${BREW_METHOD_LABELS[input.brewMethod]}・${ROAST_LEVEL_LABELS[input.roastLevel]}`}
+                t('brew.summaryMethodDefault', {
+                  method: getBrewMethodLabel(t, input.brewMethod),
+                  roast: getRoastLevelLabel(t, input.roastLevel),
+                })}
             </Text>
             <Text
               selectable
               style={[styles.summaryNumbers, { color: theme.textSecondary }]}>
-              粉 {recipe.coffeeDoseG.toFixed(1)}g / 総湯量 {recipe.totalWaterG}g /{' '}
-              {recipe.waterTempC}℃
+              {t('brew.summaryNumbers', {
+                dose: recipe.coffeeDoseG.toFixed(1),
+                water: recipe.totalWaterG,
+                temp: recipe.waterTempC,
+              })}
             </Text>
           </View>
 
           <View style={styles.hapticToggleBox}>
             <Text style={[styles.hapticLabel, { color: theme.textSecondary }]}>
-              振動通知
+              {t('brew.hapticsLabel')}
             </Text>
             <Switch
               value={hapticsEnabled}
@@ -162,7 +170,7 @@ function BrewTimerContent() {
               },
             ]}>
             <Text style={[styles.completedText, { color: theme.text }]}>
-              抽出履歴に自動記録しました。味の感想を残すと次回のレシピ補正に使えます。
+              {t('brew.completedMessage')}
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -176,7 +184,7 @@ function BrewTimerContent() {
               ]}>
               <Text
                 style={[styles.historyLinkText, { color: theme.onAccent }]}>
-                抽出履歴で味を記録する
+                {t('brew.recordTasteCta')}
               </Text>
             </Pressable>
           </View>

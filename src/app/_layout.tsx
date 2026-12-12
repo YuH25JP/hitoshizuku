@@ -1,5 +1,6 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useTranslation } from 'react-i18next';
 
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -9,6 +10,7 @@ import { BrewSessionProvider } from '@/state/brew-session';
 function RootNavigator() {
   const colorScheme = useColorScheme();
   const palette = Colors[colorScheme];
+  const { t } = useTranslation();
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
@@ -25,7 +27,7 @@ function RootNavigator() {
           <Stack.Screen
             name="brew"
             options={{
-              title: '抽出ガイド・タイマー',
+              title: t('navigation.brewTitle'),
               presentation: 'modal',
               headerBackButtonDisplayMode: 'minimal',
             }}
