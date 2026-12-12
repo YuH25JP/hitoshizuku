@@ -1,3 +1,4 @@
+import { Host, Slider } from '@expo/ui';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -19,6 +20,7 @@ import {
   type StrengthLevel,
   type WaterHardnessType,
 } from '@/core';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 
 export interface RecipeFormProps {
@@ -34,15 +36,6 @@ const ROAST_LEVELS: RoastLevel[] = [
   'medium_dark',
   'dark',
 ];
-const STRENGTH_LEVELS: StrengthLevel[] = [1, 2, 3];
-const TASTE_BALANCE_PRESETS: { value: number; label: string }[] = [
-  { value: -1.0, label: '酸味' },
-  { value: -0.5, label: 'やや酸味' },
-  { value: 0.0, label: '標準' },
-  { value: 0.5, label: 'やや甘味' },
-  { value: 1.0, label: '甘味・コク' },
-];
-const SERVING_PRESETS = [1, 2, 3, 4];
 const PROCESSES: CoffeeProcess[] = ['washed', 'natural', 'honey', 'anaerobic'];
 const WATER_TYPES: WaterHardnessType[] = ['soft', 'medium', 'hard'];
 const GRINDERS: GrinderModel[] = [
@@ -52,27 +45,133 @@ const GRINDERS: GrinderModel[] = [
   '1zpresso_k_ultra',
 ];
 
+const BEVERAGE_MIN_G = 100;
+const BEVERAGE_MAX_G = 900;
+const BEVERAGE_STEP_G = 15;
+
+const DAYS_SINCE_ROAST_MIN = 1;
+const DAYS_SINCE_ROAST_MAX = 60;
+
+function formatTasteBalanceLabel(balance: number): string {
+  if (balance <= -0.65) {
+    return '酸味';
+  }
+  if (balance <= -0.2) {
+    return 'やや酸味';
+  }
+  if (balance < 0.2) {
+    return '標準';
+  }
+  if (balance < 0.65) {
+    return 'やや甘味';
+  }
+  return '甘味・コク';
+}
+
+function formatCupsLabel(beverageG: number): string {
+  const cups = beverageG / DEFAULT_SERVING_SIZE_G;
+  const formatted = cups.toFixed(1).replace(/\.0$/, '');
+  return `約${formatted}杯`;
+}
+
+interface SliderFieldProps {
+  label: string;
+  valueLabel: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  minLabel: string;
+  midLabel?: string;
+  maxLabel: string;
+  onValueChange: (value: number) => void;
+}
+
+function SliderField({
+  label,
+  valueLabel,
+  value,
+  min,
+  max,
+  step,
+  minLabel,
+  midLabel,
+  maxLabel,
+  onValueChange,
+}: SliderFieldProps) {
+  const theme = useTheme();
+  const colorScheme = useColorScheme();
+
+  return (
+    <View style={styles.fieldGroup}>
+      <View style={styles.labelRow}>
+        <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
+        <Text
+          selectable
+          style={[styles.valueHighlight, { color: theme.accent }]}>
+          {valueLabel}
+        </Text>
+      </View>
+
+      <Host
+        matchContents={{ vertical: true }}
+        colorScheme={colorScheme}
+        seedColor={theme.accent}
+        style={styles.sliderHost}>
+        <Slider
+          value={value}
+          min={min}
+          max={max}
+          step={step}
+          onValueChange={onValueChange}
+        />
+      </Host>
+
+      <View style={styles.scaleRow}>
+        <Text style={[styles.scaleLabel, { color: theme.textSecondary }]}>
+          {minLabel}
+        </Text>
+        {midLabel !== undefined && (
+          <Text
+            style={[
+              styles.scaleLabel,
+              styles.scaleLabelCenter,
+              { color: theme.textSecondary },
+            ]}>
+            {midLabel}
+          </Text>
+        )}
+        <Text
+          style={[
+            styles.scaleLabel,
+            styles.scaleLabelRight,
+            { color: theme.textSecondary },
+          ]}>
+          {maxLabel}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 export function RecipeForm({ input, onChange }: RecipeFormProps) {
   const theme = useTheme();
   const [showAdvanced, setShowAdvanced] = useState(false);
 
-  const currentBeverageG = resolveTargetBeverageG(input);
+  const currentBeverageG = Math.max(
+    BEVERAGE_MIN_G,
+    Math.min(BEVERAGE_MAX_G, resolveTargetBeverageG(input)),
+  );
+  const currentRoastIndex = Math.max(0, ROAST_LEVELS.indexOf(input.roastLevel));
+  const currentDaysSinceRoast = Math.max(
+    DAYS_SINCE_ROAST_MIN,
+    Math.min(DAYS_SINCE_ROAST_MAX, input.daysSinceRoast ?? 14),
+  );
 
-  const handleSelectServings = (servings: number) => {
-    onChange({
-      servings,
-      servingSizeG: DEFAULT_SERVING_SIZE_G,
-      targetBeverageG: servings * DEFAULT_SERVING_SIZE_G,
-    });
-  };
-
-  const handleAdjustBeverageG = (delta: number) => {
-    const next = Math.max(100, Math.min(900, currentBeverageG + delta));
-    onChange({
-      targetBeverageG: next,
-      servings: undefined,
-    });
-  };
+  const formattedTasteBalance =
+    input.tasteBalance > 0
+      ? `+${input.tasteBalance.toFixed(1)}`
+      : input.tasteBalance.toFixed(1);
 
   return (
     <View
@@ -115,185 +214,96 @@ export function RecipeForm({ input, onChange }: RecipeFormProps) {
         </View>
       </View>
 
-      {/* 杯数・目標仕上がり液量 */}
-      <View style={styles.fieldGroup}>
-        <View style={styles.labelRow}>
-          <Text style={[styles.label, { color: theme.text }]}>
-            仕上がり量（杯数）
-          </Text>
-          <Text
-            selectable
-            style={[styles.valueHighlight, { color: theme.accent }]}>
-            {currentBeverageG} g
-          </Text>
-        </View>
-        <View style={styles.row}>
-          {SERVING_PRESETS.map((cups) => {
-            const targetG = cups * DEFAULT_SERVING_SIZE_G;
-            const selected = currentBeverageG === targetG;
-            return (
-              <Pressable
-                key={cups}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => handleSelectServings(cups)}
-                style={[
-                  styles.flexChip,
-                  {
-                    backgroundColor: selected ? theme.accent : theme.background,
-                    borderColor: selected ? theme.accent : theme.border,
-                  },
-                ]}>
-                <Text
-                  style={[
-                    styles.chipText,
-                    { color: selected ? theme.onAccent : theme.text },
-                  ]}>
-                  {cups}杯
-                </Text>
-                <Text
-                  style={[
-                    styles.subChipText,
-                    {
-                      color: selected ? theme.onAccent : theme.textSecondary,
-                    },
-                  ]}>
-                  {targetG}g
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        <View style={styles.stepperRow}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => handleAdjustBeverageG(-15)}
-            style={[
-              styles.stepperButton,
-              { backgroundColor: theme.background, borderColor: theme.border },
-            ]}>
-            <Text style={[styles.stepperText, { color: theme.text }]}>
-              − 15g
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => handleAdjustBeverageG(15)}
-            style={[
-              styles.stepperButton,
-              { backgroundColor: theme.background, borderColor: theme.border },
-            ]}>
-            <Text style={[styles.stepperText, { color: theme.text }]}>
-              + 15g
-            </Text>
-          </Pressable>
-        </View>
-      </View>
+      {/* 仕上がり量 */}
+      <SliderField
+        label="仕上がり量"
+        valueLabel={`${currentBeverageG} g（${formatCupsLabel(currentBeverageG)}）`}
+        value={currentBeverageG}
+        min={BEVERAGE_MIN_G}
+        max={BEVERAGE_MAX_G}
+        step={BEVERAGE_STEP_G}
+        minLabel="100g"
+        midLabel="500g"
+        maxLabel="900g"
+        onValueChange={(nextValue) => {
+          const snapped = Math.max(
+            BEVERAGE_MIN_G,
+            Math.min(BEVERAGE_MAX_G, Math.round(nextValue)),
+          );
+          if (snapped !== currentBeverageG) {
+            onChange({
+              targetBeverageG: snapped,
+              servings: undefined,
+            });
+          }
+        }}
+      />
 
       {/* 焙煎度 */}
-      <View style={styles.fieldGroup}>
-        <Text style={[styles.label, { color: theme.text }]}>焙煎度</Text>
-        <View style={styles.chipWrap}>
-          {ROAST_LEVELS.map((roast) => {
-            const selected = input.roastLevel === roast;
-            return (
-              <Pressable
-                key={roast}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => onChange({ roastLevel: roast })}
-                style={[
-                  styles.chip,
-                  {
-                    backgroundColor: selected ? theme.accent : theme.background,
-                    borderColor: selected ? theme.accent : theme.border,
-                  },
-                ]}>
-                <Text
-                  style={[
-                    styles.chipText,
-                    { color: selected ? theme.onAccent : theme.text },
-                  ]}>
-                  {ROAST_LEVEL_LABELS[roast]}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
+      <SliderField
+        label="焙煎度"
+        valueLabel={ROAST_LEVEL_LABELS[input.roastLevel]}
+        value={currentRoastIndex}
+        min={0}
+        max={ROAST_LEVELS.length - 1}
+        step={1}
+        minLabel="浅煎り"
+        midLabel="中煎り"
+        maxLabel="深煎り"
+        onValueChange={(nextValue) => {
+          const index = Math.max(
+            0,
+            Math.min(ROAST_LEVELS.length - 1, Math.round(nextValue)),
+          );
+          const nextRoast = ROAST_LEVELS[index];
+          if (nextRoast !== input.roastLevel) {
+            onChange({ roastLevel: nextRoast });
+          }
+        }}
+      />
 
       {/* 味のバランス (4:6 前半配分) */}
-      <View style={styles.fieldGroup}>
-        <View style={styles.labelRow}>
-          <Text style={[styles.label, { color: theme.text }]}>
-            味のバランス（酸味 ↔ 甘味）
-          </Text>
-          <Text style={[styles.metaValue, { color: theme.textSecondary }]}>
-            {input.tasteBalance > 0
-              ? `+${input.tasteBalance.toFixed(1)}`
-              : input.tasteBalance.toFixed(1)}
-          </Text>
-        </View>
-        <View style={styles.chipWrap}>
-          {TASTE_BALANCE_PRESETS.map((preset) => {
-            const selected = Math.abs(input.tasteBalance - preset.value) < 0.05;
-            return (
-              <Pressable
-                key={preset.value}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => onChange({ tasteBalance: preset.value })}
-                style={[
-                  styles.chip,
-                  {
-                    backgroundColor: selected ? theme.accent : theme.background,
-                    borderColor: selected ? theme.accent : theme.border,
-                  },
-                ]}>
-                <Text
-                  style={[
-                    styles.chipText,
-                    { color: selected ? theme.onAccent : theme.text },
-                  ]}>
-                  {preset.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
+      <SliderField
+        label="味のバランス（酸味 ↔ 甘味）"
+        valueLabel={`${formatTasteBalanceLabel(input.tasteBalance)} (${formattedTasteBalance})`}
+        value={input.tasteBalance}
+        min={-1}
+        max={1}
+        step={0.1}
+        minLabel="酸味"
+        midLabel="標準"
+        maxLabel="甘味・コク"
+        onValueChange={(nextValue) => {
+          const rounded = Math.round(nextValue * 10) / 10;
+          const clamped = Math.max(-1, Math.min(1, rounded));
+          const normalized = Object.is(clamped, -0) ? 0 : clamped;
+          if (normalized !== input.tasteBalance) {
+            onChange({ tasteBalance: normalized });
+          }
+        }}
+      />
 
       {/* 濃さ・ボディ (4:6 後半分割数) */}
-      <View style={styles.fieldGroup}>
-        <Text style={[styles.label, { color: theme.text }]}>濃さ・ボディ</Text>
-        <View style={styles.row}>
-          {STRENGTH_LEVELS.map((level) => {
-            const selected = input.strengthLevel === level;
-            return (
-              <Pressable
-                key={level}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => onChange({ strengthLevel: level })}
-                style={[
-                  styles.flexChip,
-                  {
-                    backgroundColor: selected ? theme.accent : theme.background,
-                    borderColor: selected ? theme.accent : theme.border,
-                  },
-                ]}>
-                <Text
-                  style={[
-                    styles.chipText,
-                    { color: selected ? theme.onAccent : theme.text },
-                  ]}>
-                  {STRENGTH_LEVEL_LABELS[level]}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
+      <SliderField
+        label="濃さ・ボディ"
+        valueLabel={STRENGTH_LEVEL_LABELS[input.strengthLevel]}
+        value={input.strengthLevel}
+        min={1}
+        max={3}
+        step={1}
+        minLabel="すっきり"
+        midLabel="バランス"
+        maxLabel="リッチ"
+        onValueChange={(nextValue) => {
+          const clamped = Math.max(
+            1,
+            Math.min(3, Math.round(nextValue)),
+          ) as StrengthLevel;
+          if (clamped !== input.strengthLevel) {
+            onChange({ strengthLevel: clamped });
+          }
+        }}
+      />
 
       {/* 詳細オプション（任意入力） */}
       <Pressable
@@ -412,48 +422,26 @@ export function RecipeForm({ input, onChange }: RecipeFormProps) {
           </View>
 
           {/* 焙煎後経過日数 */}
-          <View style={styles.fieldGroup}>
-            <View style={styles.labelRow}>
-              <Text style={[styles.label, { color: theme.text }]}>
-                焙煎後の経過日数
-              </Text>
-              <Text style={[styles.metaValue, { color: theme.accent }]}>
-                {input.daysSinceRoast ?? 14} 日目
-              </Text>
-            </View>
-            <View style={styles.stepperRow}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() =>
-                  onChange({
-                    daysSinceRoast: Math.max(1, (input.daysSinceRoast ?? 14) - 2),
-                  })
-                }
-                style={[
-                  styles.stepperButton,
-                  { backgroundColor: theme.background, borderColor: theme.border },
-                ]}>
-                <Text style={[styles.stepperText, { color: theme.text }]}>
-                  − 2日（新鮮）
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() =>
-                  onChange({
-                    daysSinceRoast: Math.min(60, (input.daysSinceRoast ?? 14) + 2),
-                  })
-                }
-                style={[
-                  styles.stepperButton,
-                  { backgroundColor: theme.background, borderColor: theme.border },
-                ]}>
-                <Text style={[styles.stepperText, { color: theme.text }]}>
-                  + 2日（エイジング）
-                </Text>
-              </Pressable>
-            </View>
-          </View>
+          <SliderField
+            label="焙煎後の経過日数"
+            valueLabel={`${currentDaysSinceRoast} 日目`}
+            value={currentDaysSinceRoast}
+            min={DAYS_SINCE_ROAST_MIN}
+            max={DAYS_SINCE_ROAST_MAX}
+            step={1}
+            minLabel="1日（新鮮）"
+            midLabel="14日"
+            maxLabel="60日（エイジング）"
+            onValueChange={(nextValue) => {
+              const clamped = Math.max(
+                DAYS_SINCE_ROAST_MIN,
+                Math.min(DAYS_SINCE_ROAST_MAX, Math.round(nextValue)),
+              );
+              if (clamped !== currentDaysSinceRoast) {
+                onChange({ daysSinceRoast: clamped });
+              }
+            }}
+          />
         </View>
       )}
     </View>
@@ -469,35 +457,53 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   fieldGroup: {
-    gap: Spacing.two,
+    gap: Spacing.one,
   },
   labelRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: Spacing.two,
   },
   label: {
     fontSize: 14,
     fontWeight: '700',
   },
   valueHighlight: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
-  metaValue: {
-    fontSize: 14,
-    fontWeight: '600',
+  sliderHost: {
+    width: '100%',
+  },
+  scaleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  scaleLabel: {
+    flex: 1,
+    fontSize: 11,
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
+  },
+  scaleLabelCenter: {
+    textAlign: 'center',
+  },
+  scaleLabelRight: {
+    textAlign: 'right',
   },
   chipWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: Spacing.two,
+    paddingTop: Spacing.one,
   },
   row: {
     flexDirection: 'row',
     gap: Spacing.two,
+    paddingTop: Spacing.one,
   },
   chip: {
     minHeight: MinTouchTarget,
@@ -525,28 +531,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     textAlign: 'center',
-  },
-  subChipText: {
-    fontSize: 11,
-    fontVariant: ['tabular-nums'],
-  },
-  stepperRow: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-  },
-  stepperButton: {
-    flex: 1,
-    minHeight: MinTouchTarget,
-    borderRadius: 12,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  stepperText: {
-    fontSize: 14,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
   },
   advancedToggle: {
     minHeight: MinTouchTarget,
