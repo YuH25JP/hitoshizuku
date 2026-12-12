@@ -1,4 +1,18 @@
+import {
+  isLanguagePreference,
+  LANGUAGE_PREFERENCE_VALUES,
+  resolveLanguage,
+  type LanguagePreference,
+  type SupportedLanguage,
+} from '@/i18n/locale';
 import { appStorage } from '@/services/storage';
+
+export {
+  LANGUAGE_PREFERENCE_VALUES,
+  resolveLanguage,
+  type LanguagePreference,
+  type SupportedLanguage,
+};
 
 const APP_SETTINGS_KEY = 'hitoshizuku:app_settings:v1';
 
@@ -35,12 +49,14 @@ export function resolveColorScheme(
  */
 export interface AppSettings {
   themePreference: ThemePreference;
+  languagePreference: LanguagePreference;
 }
 
 export type AppSettingKey = keyof AppSettings;
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   themePreference: 'system',
+  languagePreference: 'system',
 };
 
 function isThemePreference(value: unknown): value is ThemePreference {
@@ -63,14 +79,21 @@ export function normalizeAppSettings(raw: unknown): AppSettings {
   const themePreference = isThemePreference(record.themePreference)
     ? record.themePreference
     : DEFAULT_APP_SETTINGS.themePreference;
+  const languagePreference = isLanguagePreference(record.languagePreference)
+    ? record.languagePreference
+    : DEFAULT_APP_SETTINGS.languagePreference;
 
-  if (themePreference === DEFAULT_APP_SETTINGS.themePreference) {
+  if (
+    themePreference === DEFAULT_APP_SETTINGS.themePreference &&
+    languagePreference === DEFAULT_APP_SETTINGS.languagePreference
+  ) {
     return DEFAULT_APP_SETTINGS;
   }
 
   return {
     ...DEFAULT_APP_SETTINGS,
     themePreference,
+    languagePreference,
   };
 }
 

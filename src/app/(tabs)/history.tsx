@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Platform,
   Pressable,
@@ -28,34 +29,25 @@ import {
   type SavedPreset,
 } from '@/hooks/use-saved-recipes';
 import { useTheme } from '@/hooks/use-theme';
+import { formatLocalizedDateTime } from '@/i18n/locale';
+import { useResolvedLanguage } from '@/state/app-settings';
 import { useBrewSession } from '@/state/brew-session';
 
 type SectionTab = 'presets' | 'history';
 
-const FEEDBACK_OPTIONS: { value: TasteFeedback; label: string }[] = [
-  { value: 'too_sour', label: '酸っぱい' },
-  { value: 'too_weak', label: '薄い' },
-  { value: 'balanced', label: 'ちょうど良い' },
-  { value: 'too_strong', label: '濃い' },
-  { value: 'too_bitter', label: '苦い' },
+const FEEDBACK_VALUES: readonly TasteFeedback[] = [
+  'too_sour',
+  'too_weak',
+  'balanced',
+  'too_strong',
+  'too_bitter',
 ];
-
-function formatIsoDate(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return iso;
-  }
-  const yyyy = date.getFullYear();
-  const mm = String(date.getMonth() + 1).padStart(2, '0');
-  const dd = String(date.getDate()).padStart(2, '0');
-  const hh = String(date.getHours()).padStart(2, '0');
-  const min = String(date.getMinutes()).padStart(2, '0');
-  return `${yyyy}/${mm}/${dd} ${hh}:${min}`;
-}
 
 export default function HistoryScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
+  const language = useResolvedLanguage();
   const {
     presets,
     history,
@@ -85,7 +77,10 @@ export default function HistoryScreen() {
       return;
     }
     const tunedInput = applyTasteFeedback(entry.input, entry.feedback);
-    replaceInput(tunedInput, `${entry.title}（味補正）`);
+    replaceInput(
+      tunedInput,
+      t('history.tunedTitleSuffix', { title: entry.title }),
+    );
     void feedbackHaptics.onControlTap();
     router.navigate('/');
   };
@@ -107,7 +102,9 @@ export default function HistoryScreen() {
         },
       ]}>
       <View style={styles.inner}>
-        <Text style={[styles.title, { color: theme.text }]}>保存・抽出履歴</Text>
+        <Text style={[styles.title, { color: theme.text }]}>
+          {t('history.title')}
+        </Text>
 
         {/* セクション切替タブ */}
         <View style={styles.segmentRow}>
@@ -134,7 +131,7 @@ export default function HistoryScreen() {
                     activeTab === 'presets' ? theme.onAccent : theme.text,
                 },
               ]}>
-              保存レシピ（{presets.length}）
+              {t('history.presetsTab', { count: presets.length })}
             </Text>
           </Pressable>
 
@@ -161,7 +158,7 @@ export default function HistoryScreen() {
                     activeTab === 'history' ? theme.onAccent : theme.text,
                 },
               ]}>
-              抽出履歴（{history.length}）
+              {t('history.historyTab', { count: history.length })}
             </Text>
           </Pressable>
         </View>
@@ -179,11 +176,11 @@ export default function HistoryScreen() {
                   },
                 ]}>
                 <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                  保存されたレシピはまだありません
+                  {t('history.emptyPresetsTitle')}
                 </Text>
                 <Text
                   style={[styles.emptySub, { color: theme.textSecondary }]}>
-                  「レシピ作成」画面の下部からお気に入りの抽出条件を保存できます。
+                  {t('history.emptyPresetsSub')}
                 </Text>
               </View>
             ) : (
@@ -203,17 +200,22 @@ export default function HistoryScreen() {
                     </Text>
                     <Text
                       style={[styles.itemDate, { color: theme.textSecondary }]}>
-                      {formatIsoDate(preset.createdAt)}
+                      {formatLocalizedDateTime(preset.createdAt, language)}
                     </Text>
                   </View>
 
                   <Text
                     selectable
                     style={[styles.itemSpecs, { color: theme.textSecondary }]}>
-                    粉 {preset.recipe.coffeeDoseG.toFixed(1)}g / 湯{' '}
-                    {preset.recipe.totalWaterG}g / {preset.recipe.waterTempC}℃ /{' '}
-                    {preset.recipe.pouringSchedule.length}投（
-                    {formatSecondsAsMmSs(preset.recipe.estimatedTotalTimeSec)}）
+                    {t('history.presetSpecs', {
+                      dose: preset.recipe.coffeeDoseG.toFixed(1),
+                      water: preset.recipe.totalWaterG,
+                      temp: preset.recipe.waterTempC,
+                      steps: preset.recipe.pouringSchedule.length,
+                      time: formatSecondsAsMmSs(
+                        preset.recipe.estimatedTotalTimeSec,
+                      ),
+                    })}
                   </Text>
 
                   <View style={styles.actionsRow}>
@@ -229,7 +231,7 @@ export default function HistoryScreen() {
                           styles.actionPrimaryText,
                           { color: theme.onAccent },
                         ]}>
-                        すぐ抽出
+                        {t('history.brewNow')}
                       </Text>
                     </Pressable>
 
@@ -248,7 +250,7 @@ export default function HistoryScreen() {
                           styles.actionSecondaryText,
                           { color: theme.text },
                         ]}>
-                        条件を開く
+                        {t('history.openRecipe')}
                       </Text>
                     </Pressable>
 
@@ -267,7 +269,7 @@ export default function HistoryScreen() {
                           styles.actionDeleteText,
                           { color: theme.danger },
                         ]}>
-                        削除
+                        {t('common.delete')}
                       </Text>
                     </Pressable>
                   </View>
@@ -290,11 +292,11 @@ export default function HistoryScreen() {
                   },
                 ]}>
                 <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                  抽出履歴はまだありません
+                  {t('history.emptyHistoryTitle')}
                 </Text>
                 <Text
                   style={[styles.emptySub, { color: theme.textSecondary }]}>
-                  抽出タイマーでコーヒーを淹れると自動的に履歴へ記録できます。
+                  {t('history.emptyHistorySub')}
                 </Text>
               </View>
             ) : (
@@ -314,16 +316,19 @@ export default function HistoryScreen() {
                     </Text>
                     <Text
                       style={[styles.itemDate, { color: theme.textSecondary }]}>
-                      {formatIsoDate(entry.brewedAt)}
+                      {formatLocalizedDateTime(entry.brewedAt, language)}
                     </Text>
                   </View>
 
                   <Text
                     selectable
                     style={[styles.itemSpecs, { color: theme.textSecondary }]}>
-                    粉 {entry.recipe.coffeeDoseG.toFixed(1)}g / 湯{' '}
-                    {entry.recipe.totalWaterG}g / {entry.recipe.waterTempC}℃ / 実時間{' '}
-                    {formatSecondsAsMmSs(entry.actualDurationSec)}
+                    {t('history.historySpecs', {
+                      dose: entry.recipe.coffeeDoseG.toFixed(1),
+                      water: entry.recipe.totalWaterG,
+                      temp: entry.recipe.waterTempC,
+                      time: formatSecondsAsMmSs(entry.actualDurationSec),
+                    })}
                   </Text>
 
                   {/* 味の感想メモ（SPEC.md §5.2 連動） */}
@@ -333,17 +338,17 @@ export default function HistoryScreen() {
                         styles.feedbackLabel,
                         { color: theme.textSecondary },
                       ]}>
-                      味のフィードバック:
+                      {t('history.feedbackLabel')}
                     </Text>
                     <View style={styles.feedbackChips}>
-                      {FEEDBACK_OPTIONS.map((opt) => {
-                        const selected = entry.feedback === opt.value;
+                      {FEEDBACK_VALUES.map((feedbackValue) => {
+                        const selected = entry.feedback === feedbackValue;
                         return (
                           <Pressable
-                            key={opt.value}
+                            key={feedbackValue}
                             accessibilityRole="button"
                             onPress={() =>
-                              updateHistoryFeedback(entry.id, opt.value)
+                              updateHistoryFeedback(entry.id, feedbackValue)
                             }
                             style={[
                               styles.feedbackChip,
@@ -363,7 +368,7 @@ export default function HistoryScreen() {
                                   color: selected ? theme.accent : theme.text,
                                 },
                               ]}>
-                              {opt.label}
+                              {t(`history.feedback.${feedbackValue}`)}
                             </Text>
                           </Pressable>
                         );
@@ -386,7 +391,7 @@ export default function HistoryScreen() {
                             styles.actionPrimaryText,
                             { color: theme.onAccent },
                           ]}>
-                          味を補正して開く
+                          {t('history.applyFeedbackAndOpen')}
                         </Text>
                       </Pressable>
                     ) : (
@@ -402,7 +407,7 @@ export default function HistoryScreen() {
                             styles.actionPrimaryText,
                             { color: theme.onAccent },
                           ]}>
-                          もう一度淹れる
+                          {t('history.brewAgain')}
                         </Text>
                       </Pressable>
                     )}
@@ -422,7 +427,7 @@ export default function HistoryScreen() {
                           styles.actionSecondaryText,
                           { color: theme.text },
                         ]}>
-                        条件を開く
+                        {t('history.openRecipe')}
                       </Text>
                     </Pressable>
 
@@ -441,7 +446,7 @@ export default function HistoryScreen() {
                           styles.actionDeleteText,
                           { color: theme.danger },
                         ]}>
-                        削除
+                        {t('common.delete')}
                       </Text>
                     </Pressable>
                   </View>

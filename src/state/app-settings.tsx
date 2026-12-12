@@ -6,6 +6,7 @@ import React, {
   useMemo,
   useSyncExternalStore,
 } from 'react';
+import { I18nextProvider } from 'react-i18next';
 import {
   Appearance,
   Platform,
@@ -13,20 +14,30 @@ import {
 } from 'react-native';
 
 import { Colors } from '@/constants/theme';
+import i18n from '@/i18n';
+import { getDeviceLanguage } from '@/i18n/locale';
 import {
   DEFAULT_APP_SETTINGS,
   resolveColorScheme,
+  resolveLanguage,
   settingsStore,
   type AppSettingKey,
   type AppSettings,
   type ResolvedColorScheme,
+  type SupportedLanguage,
 } from '@/services/settings-store';
 
-export { resolveColorScheme, type ResolvedColorScheme };
+export {
+  resolveColorScheme,
+  resolveLanguage,
+  type ResolvedColorScheme,
+  type SupportedLanguage,
+};
 
 export interface AppSettingsContextValue {
   settings: AppSettings;
   resolvedColorScheme: ResolvedColorScheme;
+  resolvedLanguage: SupportedLanguage;
   setSetting: <K extends AppSettingKey>(key: K, value: AppSettings[K]) => void;
   updateSettings: (patch: Partial<AppSettings>) => void;
   resetSettings: () => void;
@@ -55,6 +66,17 @@ export function AppSettingsProvider({
     settings.themePreference,
     systemScheme,
   );
+  const resolvedLanguage = resolveLanguage(
+    settings.languagePreference,
+    getDeviceLanguage(),
+  );
+
+  // 言語設定の変更を i18next に即時反映させる
+  useEffect(() => {
+    if (i18n.language !== resolvedLanguage) {
+      void i18n.changeLanguage(resolvedLanguage);
+    }
+  }, [resolvedLanguage]);
 
   // ネイティブ環境では Appearance とルート背景色も設定と同期させる
   useEffect(() => {
@@ -95,14 +117,26 @@ export function AppSettingsProvider({
     () => ({
       settings,
       resolvedColorScheme,
+      resolvedLanguage,
       setSetting,
       updateSettings,
       resetSettings,
     }),
-    [resolvedColorScheme, resetSettings, setSetting, settings, updateSettings],
+    [
+      resolvedColorScheme,
+      resolvedLanguage,
+      resetSettings,
+      setSetting,
+      settings,
+      updateSettings,
+    ],
   );
 
-  return <AppSettingsContext value={value}>{children}</AppSettingsContext>;
+  return (
+    <I18nextProvider i18n={i18n}>
+      <AppSettingsContext value={value}>{children}</AppSettingsContext>
+    </I18nextProvider>
+  );
 }
 
 /**
@@ -122,6 +156,14 @@ export function useAppSettings(): AppSettingsContextValue {
 export function useResolvedColorScheme(): ResolvedColorScheme | null {
   const ctx = React.use(AppSettingsContext);
   return ctx ? ctx.resolvedColorScheme : null;
+}
+
+/**
+ * 解決済みの表示言語を取得するフック
+ */
+export function useResolvedLanguage(): SupportedLanguage {
+  const ctx = React.use(AppSettingsContext);
+  return ctx ? ctx.resolvedLanguage : getDeviceLanguage();
 }
 
 /**

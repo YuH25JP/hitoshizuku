@@ -1,9 +1,11 @@
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { formatSecondsAsMmSs, type PourStep } from '@/core';
 import type { BrewTimerStatus } from '@/hooks/use-brew-timer';
 import { useTheme } from '@/hooks/use-theme';
+import { getPourStepNote } from '@/i18n/core-labels';
 
 export interface TimerDisplayProps {
   status: BrewTimerStatus;
@@ -31,25 +33,28 @@ export function TimerDisplay({
   progressRatio,
 }: TimerDisplayProps) {
   const theme = useTheme();
+  const { t } = useTranslation();
 
-  let statusLabel = '準備完了（スタートで1投目開始）';
+  let statusLabel = t('timerDisplay.statusReady');
   let statusBg: string = theme.backgroundSelected;
   let statusText: string = theme.text;
 
   if (status === 'completed') {
-    statusLabel = '抽出完了！ドリッパーを外してください';
+    statusLabel = t('timerDisplay.statusCompleted');
     statusBg = theme.success;
     statusText = '#FFFFFF';
   } else if (status === 'paused') {
-    statusLabel = '一時停止中';
+    statusLabel = t('timerDisplay.statusPaused');
     statusBg = theme.backgroundSelected;
     statusText = theme.text;
   } else if (status === 'running' && isPouringWindow) {
-    statusLabel = `今すぐ注湯（目安あと ${pourWindowRemainingSec} 秒）`;
+    statusLabel = t('timerDisplay.statusPouring', {
+      seconds: pourWindowRemainingSec,
+    });
     statusBg = theme.accent;
     statusText = theme.onAccent;
   } else if (status === 'running') {
-    statusLabel = '落ち切り・浸透待機中';
+    statusLabel = t('timerDisplay.statusWaiting');
     statusBg = theme.accentSoft;
     statusText = theme.accent;
   }
@@ -74,18 +79,21 @@ export function TimerDisplay({
       {currentStep !== null && (
         <View style={styles.heroBlock}>
           <Text style={[styles.stepCounter, { color: theme.textSecondary }]}>
-            STEP {currentStep.step} / {totalSteps}
+            {t('timerDisplay.stepCounter', {
+              current: currentStep.step,
+              total: totalSteps,
+            })}
           </Text>
 
           <View style={styles.weightBox}>
             <Text style={[styles.weightCaption, { color: theme.textSecondary }]}>
-              スケール目標累計湯量
+              {t('timerDisplay.scaleTargetCaption')}
             </Text>
             <Text
               selectable
               style={[styles.targetWeightValue, { color: theme.text }]}>
               {currentStep.targetTotalG}
-              <Text style={styles.weightUnit}> g</Text>
+              <Text style={styles.weightUnit}> {t('common.gramsUnit')}</Text>
             </Text>
             <View
               style={[
@@ -95,13 +103,15 @@ export function TimerDisplay({
               <Text
                 selectable
                 style={[styles.addWaterPillText, { color: theme.accent }]}>
-                今回の注湯 +{currentStep.addWaterG} g
+                {t('timerDisplay.currentPourPill', {
+                  grams: currentStep.addWaterG,
+                })}
               </Text>
             </View>
           </View>
 
           <Text style={[styles.roleNote, { color: theme.textSecondary }]}>
-            {currentStep.noteJa}
+            {getPourStepNote(t, currentStep)}
           </Text>
         </View>
       )}
@@ -114,7 +124,9 @@ export function TimerDisplay({
         ]}>
         <View style={styles.clockCell}>
           <Text style={[styles.clockLabel, { color: theme.textSecondary }]}>
-            {nextStep !== null ? '次の注湯まで' : '完了まで残り'}
+            {nextStep !== null
+              ? t('timerDisplay.nextCheckpointLabel')
+              : t('timerDisplay.remainingToFinishLabel')}
           </Text>
           <Text style={[styles.primaryClock, { color: theme.accent }]}>
             {formatSecondsAsMmSs(secondsUntilNextCheckpoint)}
@@ -127,7 +139,7 @@ export function TimerDisplay({
 
         <View style={styles.clockCell}>
           <Text style={[styles.clockLabel, { color: theme.textSecondary }]}>
-            全体経過 / 目安
+            {t('timerDisplay.elapsedLabel')}
           </Text>
           <Text style={[styles.secondaryClock, { color: theme.text }]}>
             {formatSecondsAsMmSs(elapsedSec)}
@@ -165,11 +177,18 @@ export function TimerDisplay({
       <View style={styles.nextPreviewRow}>
         {nextStep !== null ? (
           <Text style={[styles.nextPreviewText, { color: theme.textSecondary }]}>
-            次: {nextStep.step}投目（{formatSecondsAsMmSs(nextStep.startSec)}〜） +{nextStep.addWaterG}g → 計 {nextStep.targetTotalG}g
+            {t('timerDisplay.nextStepPreview', {
+              step: nextStep.step,
+              startTime: formatSecondsAsMmSs(nextStep.startSec),
+              addG: nextStep.addWaterG,
+              totalG: nextStep.targetTotalG,
+            })}
           </Text>
         ) : (
           <Text style={[styles.nextPreviewText, { color: theme.textSecondary }]}>
-            最終ステップです。{formatSecondsAsMmSs(estimatedTotalTimeSec)} を目安に落とし切ります。
+            {t('timerDisplay.finalStepHint', {
+              totalTime: formatSecondsAsMmSs(estimatedTotalTimeSec),
+            })}
           </Text>
         )}
       </View>

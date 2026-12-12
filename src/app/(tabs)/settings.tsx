@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { useTranslation } from 'react-i18next';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,69 +12,117 @@ import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import {
   DEFAULT_APP_SETTINGS,
+  type LanguagePreference,
   type ThemePreference,
 } from '@/services/settings-store';
 import { useAppSettings } from '@/state/app-settings';
 
-const THEME_OPTIONS: readonly SettingChoiceOption<ThemePreference>[] = [
-  { value: 'system', label: 'システム', description: '端末に合わせる' },
-  { value: 'light', label: 'ライト', description: '明るい表示' },
-  { value: 'dark', label: 'ダーク', description: '暗い表示' },
-];
-
 export default function SettingsScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { settings, resolvedColorScheme, setSetting, resetSettings } =
-    useAppSettings();
+  const { t } = useTranslation();
+  const {
+    settings,
+    resolvedColorScheme,
+    resolvedLanguage,
+    setSetting,
+    resetSettings,
+  } = useAppSettings();
+
+  const themeOptions: readonly SettingChoiceOption<ThemePreference>[] = [
+    {
+      value: 'system',
+      label: t('settings.theme.options.system.label'),
+      description: t('settings.theme.options.system.description'),
+    },
+    {
+      value: 'light',
+      label: t('settings.theme.options.light.label'),
+      description: t('settings.theme.options.light.description'),
+    },
+    {
+      value: 'dark',
+      label: t('settings.theme.options.dark.label'),
+      description: t('settings.theme.options.dark.description'),
+    },
+  ];
+
+  const languageOptions: readonly SettingChoiceOption<LanguagePreference>[] = [
+    {
+      value: 'system',
+      label: t('settings.language.options.system.label'),
+      description: t('settings.language.options.system.description'),
+    },
+    {
+      value: 'ja',
+      label: t('settings.language.options.ja.label'),
+      description: t('settings.language.options.ja.description'),
+    },
+    {
+      value: 'en',
+      label: t('settings.language.options.en.label'),
+      description: t('settings.language.options.en.description'),
+    },
+  ];
 
   const appVersion = Constants.expoConfig?.version ?? '1.0.0';
   const isDefaultSettings =
-    settings.themePreference === DEFAULT_APP_SETTINGS.themePreference;
+    settings.themePreference === DEFAULT_APP_SETTINGS.themePreference &&
+    settings.languagePreference === DEFAULT_APP_SETTINGS.languagePreference;
 
   const sections: readonly SettingSectionConfig[] = [
     {
       id: 'appearance',
-      title: '表示・外観',
-      footer: `現在の適用テーマ: ${
-        resolvedColorScheme === 'dark' ? 'ダークモード' : 'ライトモード'
-      }`,
+      title: t('settings.sections.appearance.title'),
+      footer: t('settings.sections.appearance.footer', {
+        theme: t(`settings.theme.resolved.${resolvedColorScheme}`),
+        language: t(`settings.language.resolved.${resolvedLanguage}`),
+      }),
       items: [
         {
           id: 'theme-preference',
           kind: 'choice',
-          title: 'テーマモード',
-          description:
-            'ライトモード・ダークモードの切り替え、または端末設定への追従を選べます。',
+          title: t('settings.theme.title'),
+          description: t('settings.theme.description'),
           value: settings.themePreference,
-          options: THEME_OPTIONS,
+          options: themeOptions,
           onChange: (value: ThemePreference) =>
             setSetting('themePreference', value),
+        },
+        {
+          id: 'language-preference',
+          kind: 'choice',
+          title: t('settings.language.title'),
+          description: t('settings.language.description'),
+          value: settings.languagePreference,
+          options: languageOptions,
+          onChange: (value: LanguagePreference) =>
+            setSetting('languagePreference', value),
         },
       ],
     },
     {
       id: 'app-info',
-      title: 'アプリについて',
+      title: t('settings.sections.appInfo.title'),
       items: [
         {
           id: 'app-name',
           kind: 'info',
-          title: 'アプリ名',
-          value: 'ひとしずく',
+          title: t('settings.appName'),
+          value: t('app.name'),
         },
         {
           id: 'app-version',
           kind: 'info',
-          title: 'バージョン',
+          title: t('settings.version'),
           value: `v${appVersion}`,
         },
         {
           id: 'reset-settings',
           kind: 'action',
-          title: '設定を初期値に戻す',
-          description: 'すべてのアプリ設定をデフォルト状態にリセットします。',
-          actionLabel: 'リセット',
+          title: t('settings.resetSettings.title'),
+          description: t('settings.resetSettings.description'),
+          actionLabel: t('settings.resetSettings.actionLabel'),
           destructive: true,
           disabled: isDefaultSettings,
           onPress: resetSettings,
@@ -100,9 +149,11 @@ export default function SettingsScreen() {
       ]}>
       <View style={styles.inner}>
         <View style={styles.headerBlock}>
-          <Text style={[styles.title, { color: theme.text }]}>設定</Text>
+          <Text style={[styles.title, { color: theme.text }]}>
+            {t('settings.title')}
+          </Text>
           <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-            表示やアプリの動作をカスタマイズできます
+            {t('settings.subtitle')}
           </Text>
         </View>
 
