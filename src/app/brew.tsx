@@ -21,6 +21,7 @@ import { useBrewTimer } from '@/hooks/use-brew-timer';
 import { useKeepBrewAwake } from '@/hooks/use-keep-brew-awake';
 import { useSavedRecipes } from '@/hooks/use-saved-recipes';
 import { useTheme } from '@/hooks/use-theme';
+import { useAppSettings } from '@/state/app-settings';
 import { useBrewSession } from '@/state/brew-session';
 
 export default function BrewTimerScreen() {
@@ -33,14 +34,29 @@ function BrewTimerContent() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { input, recipe, activeTitle } = useBrewSession();
+  const { settings } = useAppSettings();
   const { recordBrewHistory } = useSavedRecipes();
 
-  const [hapticsEnabled, setHapticsEnabled] = useState(true);
+  const hasAnyIndividualSetting =
+    settings.timerHapticsEnabled || settings.timerSoundEnabled;
+  const [notificationsEnabled, setNotificationsEnabled] = useState(
+    () => hasAnyIndividualSetting,
+  );
   const [recordedHistoryId, setRecordedHistoryId] = useState<string | null>(
     null,
   );
 
-  const feedback = useBrewFeedback({ enabled: hapticsEnabled });
+  const effectiveHapticsEnabled =
+    notificationsEnabled &&
+    (hasAnyIndividualSetting ? settings.timerHapticsEnabled : true);
+  const effectiveSoundEnabled =
+    notificationsEnabled &&
+    (hasAnyIndividualSetting ? settings.timerSoundEnabled : true);
+
+  const feedback = useBrewFeedback({
+    hapticsEnabled: effectiveHapticsEnabled,
+    soundEnabled: effectiveSoundEnabled,
+  });
 
   const handleComplete = useCallback(
     (actualDurationSec: number) => {
@@ -104,13 +120,14 @@ function BrewTimerContent() {
             </Text>
           </View>
 
-          <View style={styles.hapticToggleBox}>
-            <Text style={[styles.hapticLabel, { color: theme.textSecondary }]}>
-              振動通知
+          <View style={styles.notificationToggleBox}>
+            <Text
+              style={[styles.notificationLabel, { color: theme.textSecondary }]}>
+              通知
             </Text>
             <Switch
-              value={hapticsEnabled}
-              onValueChange={setHapticsEnabled}
+              value={notificationsEnabled}
+              onValueChange={setNotificationsEnabled}
               trackColor={{
                 false: theme.backgroundSelected,
                 true:
@@ -118,7 +135,7 @@ function BrewTimerContent() {
               }}
               thumbColor={
                 Platform.OS === 'android'
-                  ? hapticsEnabled
+                  ? notificationsEnabled
                     ? theme.accent
                     : theme.textSecondary
                   : '#FFFFFF'
@@ -230,12 +247,12 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
-  hapticToggleBox: {
+  notificationToggleBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  hapticLabel: {
+  notificationLabel: {
     fontSize: 12,
     fontWeight: '600',
   },

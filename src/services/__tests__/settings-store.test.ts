@@ -48,12 +48,48 @@ describe('settings-store', () => {
     );
     expect(normalizeAppSettings({ themePreference: 'dark', extra: 123 })).toEqual({
       themePreference: 'dark',
+      timerHapticsEnabled: true,
+      timerSoundEnabled: true,
+    });
+    expect(
+      normalizeAppSettings({
+        timerHapticsEnabled: false,
+        timerSoundEnabled: 'yes',
+      }),
+    ).toEqual({
+      themePreference: 'system',
+      timerHapticsEnabled: false,
+      timerSoundEnabled: true,
+    });
+  });
+
+  it('persists timer feedback toggle updates independently', () => {
+    settingsStore.setValue('timerSoundEnabled', false);
+    expect(settingsStore.get()).toEqual({
+      themePreference: 'system',
+      timerHapticsEnabled: true,
+      timerSoundEnabled: false,
+    });
+
+    settingsStore.setValue('timerHapticsEnabled', false);
+    expect(settingsStore.get()).toEqual({
+      themePreference: 'system',
+      timerHapticsEnabled: false,
+      timerSoundEnabled: false,
     });
   });
 
   it('resets settings back to defaults', () => {
-    settingsStore.update({ themePreference: 'dark' });
-    expect(settingsStore.get().themePreference).toBe('dark');
+    settingsStore.update({
+      themePreference: 'dark',
+      timerHapticsEnabled: false,
+      timerSoundEnabled: false,
+    });
+    expect(settingsStore.get()).toEqual({
+      themePreference: 'dark',
+      timerHapticsEnabled: false,
+      timerSoundEnabled: false,
+    });
 
     settingsStore.reset();
     expect(settingsStore.get()).toEqual(DEFAULT_APP_SETTINGS);

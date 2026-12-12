@@ -35,12 +35,16 @@ export function resolveColorScheme(
  */
 export interface AppSettings {
   themePreference: ThemePreference;
+  timerHapticsEnabled: boolean;
+  timerSoundEnabled: boolean;
 }
 
 export type AppSettingKey = keyof AppSettings;
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   themePreference: 'system',
+  timerHapticsEnabled: true,
+  timerSoundEnabled: true,
 };
 
 function isThemePreference(value: unknown): value is ThemePreference {
@@ -63,14 +67,28 @@ export function normalizeAppSettings(raw: unknown): AppSettings {
   const themePreference = isThemePreference(record.themePreference)
     ? record.themePreference
     : DEFAULT_APP_SETTINGS.themePreference;
+  const timerHapticsEnabled =
+    typeof record.timerHapticsEnabled === 'boolean'
+      ? record.timerHapticsEnabled
+      : DEFAULT_APP_SETTINGS.timerHapticsEnabled;
+  const timerSoundEnabled =
+    typeof record.timerSoundEnabled === 'boolean'
+      ? record.timerSoundEnabled
+      : DEFAULT_APP_SETTINGS.timerSoundEnabled;
 
-  if (themePreference === DEFAULT_APP_SETTINGS.themePreference) {
+  if (
+    themePreference === DEFAULT_APP_SETTINGS.themePreference &&
+    timerHapticsEnabled === DEFAULT_APP_SETTINGS.timerHapticsEnabled &&
+    timerSoundEnabled === DEFAULT_APP_SETTINGS.timerSoundEnabled
+  ) {
     return DEFAULT_APP_SETTINGS;
   }
 
   return {
     ...DEFAULT_APP_SETTINGS,
     themePreference,
+    timerHapticsEnabled,
+    timerSoundEnabled,
   };
 }
 
