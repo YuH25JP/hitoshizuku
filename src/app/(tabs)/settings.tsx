@@ -68,6 +68,8 @@ export default function SettingsScreen() {
   const appVersion = Constants.expoConfig?.version ?? '1.0.0';
   const isDefaultSettings =
     settings.themePreference === DEFAULT_APP_SETTINGS.themePreference &&
+    settings.timerHapticsEnabled === DEFAULT_APP_SETTINGS.timerHapticsEnabled &&
+    settings.timerSoundEnabled === DEFAULT_APP_SETTINGS.timerSoundEnable &&
     settings.languagePreference === DEFAULT_APP_SETTINGS.languagePreference;
 
   const sections: readonly SettingSectionConfig[] = [
@@ -98,6 +100,30 @@ export default function SettingsScreen() {
           options: languageOptions,
           onChange: (value: LanguagePreference) =>
             setSetting('languagePreference', value),
+        },
+      ],
+    },
+    {
+      id: 'timer-feedback',
+      title: 'タイマー通知',
+      footer:
+        'サウンドは他のアプリで再生中の音楽を止めずに重ねて鳴ります。端末がマナーモードのときは無音になります。',
+      items: [
+        {
+          id: 'timer-haptics',
+          kind: 'toggle',
+          title: '振動通知',
+          description: '注湯の開始・切り替え・完了時にバイブレーションでお知らせします。',
+          value: settings.timerHapticsEnabled,
+          onChange: (value: boolean) => setSetting('timerHapticsEnabled', value),
+        },
+        {
+          id: 'timer-sound',
+          kind: 'toggle',
+          title: 'サウンド通知',
+          description: '注湯の開始・切り替え・完了時に軽いチャイム音でお知らせします。',
+          value: settings.timerSoundEnabled,
+          onChange: (value: boolean) => setSetting('timerSoundEnabled', value),
         },
       ],
     },

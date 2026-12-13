@@ -1,11 +1,19 @@
+import {
+  setAudioModeAsync,
+  useAudioPlayer,
+  type AudioPlayer,
+  type AudioSource,
+} from 'expo-audio';
 import * as Haptics from 'expo-haptics';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Platform } from 'react-native';
 
 import type { PourStep } from '@/core';
 
+const TIMER_CHIME_SOURCE: AudioSource = require('../../assets/sounds/timer-chime.wav');
+
 /**
- * 抽出ガイド時の触覚（および将来の音声）フィードバック用インターフェース (MOBILE_SPEC.md §3)
+ * 抽出ガイド時の触覚・音声フィードバック用インターフェース (MOBILE_SPEC.md §3)
  */
 export interface BrewFeedbackAdapter {
   /** 抽出開始（1投目開始）時の通知 */
@@ -28,6 +36,15 @@ async function runHapticSafely(fn: () => Promise<void>): Promise<void> {
     await fn();
   } catch {
     // 非対応端末・シミュレータでの例外を無視
+  }
+}
+
+async function playTimerChimeSafely(player: AudioPlayer): Promise<void> {
+  try {
+    await player.seekTo(0);
+    player.play();
+  } catch {
+    // 非対応端末・シミュレータ・Web自動再生制限での例外を無視
   }
 }
 
@@ -69,9 +86,13 @@ export const noopBrewFeedbackAdapter: BrewFeedbackAdapter = {
 };
 
 export interface UseBrewFeedbackOptions {
-  /** フィードバックの有効/無効（デフォルト: true） */
+  /** フィードバック全体の有効/無効（デフォルト: true） */
   enabled?: boolean;
-  /** カスタム実装アダプタ（音声通知併用やテストモック差し替え用） */
+  /** 触覚フィードバックの有効/無効（未指定時は `enabled` に従う） */
+  hapticsEnabled?: boolean;
+  /** 音声フィードバックの有効/無効（デフォルト: false。タイマーイベント時のみ再生） */
+  soundEnabled?: boolean;
+  /** カスタム実装アダプタ（テストモック差し替え等） */
   adapter?: BrewFeedbackAdapter;
 }
 
@@ -81,10 +102,79 @@ export interface UseBrewFeedbackOptions {
 export function useBrewFeedback(
   options: UseBrewFeedbackOptions = {},
 ): BrewFeedbackAdapter {
-  const { enabled = true, adapter = expoHapticsFeedbackAdapter } = options;
+  const {
+    enabled = true,
+    hapticsEnabled = true,
+    soundEnabled = false,
+    adapter,
+  } = options;
 
-  return useMemo(
-    () => (enabled ? adapter : noopBrewFeedbackAdapter),
-    [enabled, adapter],
-  );
+  const isHapticsActive = enabled && hapticsEnabled;
+  const isSoundActive = enabled && soundEnabled && adapter === undefined;
+
+  const chimePlayer = useAudioPlayer(isSoundActive ? TIMER_CHIME_SOURCE : null);
+
+  useEffect(() => {
+    if (!isSoundActive) {
+      return;
+    }
+    void setAudioModeAsync({
+      playsInSilentMode: false,
+      interruptionMode: 'mixWithOthers',
+    }).catch(() => {
+      // 非対応環境での例外を無視
+    });
+  }, [isSoundActive]);
+
+  return useMemo(() => {
+    if (!enabled) {
+      return noopBrewFeedbackAdapter;
+    }
+    if (adapter !== undefined) {
+      return adapter;
+    }
+    if (!isHapticsActive && !isSoundActive) {
+      return noopBrewFeedbackAdapter;
+    }
+    if (isHapticsActive && !isSoundActive) {
+      return expoHapticsFeedbackAdapter;
+    }
+
+    const triggerTimerFeedback = async (
+      hapticFn: (step?: PourStep) => Promise<void> | void,
+      step?: PourStep,
+    ): Promise<void> => {
+      const tasks: (Promise<void> | void)[] = [];
+      if (isHapticsActive) {
+        tasks.push(hapticFn(step));
+      }
+      if (isSoundActive) {
+        tasks.push(playTimerChimeSafely(chimePlayer));
+      }
+      await Promise.all(tasks);
+    };
+
+    return {
+      onBrewStart: (step) =>
+        triggerTimerFeedback(
+          () => expoHapticsFeedbackAdapter.onBrewStart(step),
+          step,
+        ),
+      onStepChange: (step) =>
+        triggerTimerFeedback(
+          () => expoHapticsFeedbackAdapter.onStepChange(step),
+          step,
+        ),
+      onPourWindowEnd: (step) =>
+        triggerTimerFeedback(
+          () => expoHapticsFeedbackAdapter.onPourWindowEnd(step),
+          step,
+        ),
+      onBrewComplete: () =>
+        triggerTimerFeedback(() => expoHapticsFeedbackAdapter.onBrewComplete()),
+      // ボタン操作は振動のみ（サウンドはタイマーイベント専用）
+      onControlTap: () =>
+        isHapticsActive ? expoHapticsFeedbackAdapter.onControlTap() : undefined,
+    };
+  }, [adapter, chimePlayer, enabled, isHapticsActive, isSoundActive]);
 }

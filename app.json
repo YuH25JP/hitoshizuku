@@ -42,6 +42,7 @@
         }
       ],
       "expo-sqlite",
+      "expo-audio",
       [
         "expo-localization",
         {
