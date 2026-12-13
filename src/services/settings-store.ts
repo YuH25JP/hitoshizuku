@@ -92,16 +92,14 @@ export function normalizeAppSettings(raw: unknown): AppSettings {
       ? record.timerSoundEnabled
       : DEFAULT_APP_SETTINGS.timerSoundEnabled;
 
-  if (
-    themePreference === DEFAULT_APP_SETTINGS.themePreference &&
-    timerHapticsEnabled === DEFAULT_APP_SETTINGS.timerHapticsEnabled &&
-    timerSoundEnabled === DEFAULT_APP_SETTINGS.timerSoundEnabled
   const languagePreference = isLanguagePreference(record.languagePreference)
     ? record.languagePreference
     : DEFAULT_APP_SETTINGS.languagePreference;
 
   if (
     themePreference === DEFAULT_APP_SETTINGS.themePreference &&
+    timerHapticsEnabled === DEFAULT_APP_SETTINGS.timerHapticsEnabled &&
+    timerSoundEnabled === DEFAULT_APP_SETTINGS.timerSoundEnabled &&
     languagePreference === DEFAULT_APP_SETTINGS.languagePreference
   ) {
     return DEFAULT_APP_SETTINGS;

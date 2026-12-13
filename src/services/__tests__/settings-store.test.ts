@@ -51,6 +51,7 @@ describe('settings-store', () => {
       themePreference: 'dark',
       timerHapticsEnabled: true,
       timerSoundEnabled: true,
+      languagePreference: 'system',
     });
     expect(
       normalizeAppSettings({
@@ -61,7 +62,19 @@ describe('settings-store', () => {
       themePreference: 'system',
       timerHapticsEnabled: false,
       timerSoundEnabled: true,
+      languagePreference: 'system',
     });
+    expect(
+      normalizeAppSettings({ languagePreference: 'ja', extra: 123 }),
+    ).toEqual({
+      themePreference: 'system',
+      timerHapticsEnabled: true,
+      timerSoundEnabled: true,
+      languagePreference: 'ja',
+    });
+    expect(normalizeAppSettings({ languagePreference: 'fr' })).toEqual(
+      DEFAULT_APP_SETTINGS,
+    );
   });
 
   it('persists timer feedback toggle updates independently', () => {
@@ -70,6 +83,7 @@ describe('settings-store', () => {
       themePreference: 'system',
       timerHapticsEnabled: true,
       timerSoundEnabled: false,
+      languagePreference: 'system',
     });
 
     settingsStore.setValue('timerHapticsEnabled', false);
@@ -79,27 +93,23 @@ describe('settings-store', () => {
       timerSoundEnabled: false,
       languagePreference: 'system',
     });
-    expect(
-      normalizeAppSettings({ languagePreference: 'ja', extra: 123 }),
-    ).toEqual({
-      themePreference: 'system',
-      languagePreference: 'ja',
-    });
-    expect(normalizeAppSettings({ languagePreference: 'fr' })).toEqual(
-      DEFAULT_APP_SETTINGS,
-    );
   });
 
-  it('resets settings back to defaults', () => {
+  it('persists language preference updates and resets back to defaults', () => {
+    settingsStore.setValue('languagePreference', 'en');
+    expect(settingsStore.get().languagePreference).toBe('en');
+
     settingsStore.update({
       themePreference: 'dark',
       timerHapticsEnabled: false,
       timerSoundEnabled: false,
+      languagePreference: 'ja',
     });
     expect(settingsStore.get()).toEqual({
       themePreference: 'dark',
       timerHapticsEnabled: false,
       timerSoundEnabled: false,
+      languagePreference: 'ja',
     });
 
     settingsStore.reset();

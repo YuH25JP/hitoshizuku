@@ -133,12 +133,6 @@ function BrewTimerContent() {
               style={[styles.notificationLabel, { color: theme.textSecondary }]}>
               通知
             </Text>
-          </View>
-          
-          <View style={styles.hapticToggleBox}>
-            <Text style={[styles.hapticLabel, { color: theme.textSecondary }]}>
-              {t('brew.hapticsLabel')}
-            </Text>
             <Switch
               value={notificationsEnabled}
               onValueChange={setNotificationsEnabled}
