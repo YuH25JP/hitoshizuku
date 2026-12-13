@@ -6,6 +6,7 @@ import {
   TabTrigger,
   TabTriggerSlotProps,
 } from 'expo-router/ui';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { MaxContentWidth, MinTouchTarget, Spacing } from '@/constants/theme';
@@ -14,19 +15,21 @@ import { ThemedText } from './themed-text';
 import { ThemedView } from './themed-view';
 
 export default function AppTabs() {
+  const { t } = useTranslation();
+
   return (
     <Tabs>
       <TabSlot style={{ height: '100%' }} />
       <TabList asChild>
         <CustomTabList>
           <TabTrigger name="index" href="/" asChild>
-            <TabButton>レシピ作成</TabButton>
+            <TabButton>{t('tabs.recipe')}</TabButton>
           </TabTrigger>
           <TabTrigger name="history" href="/history" asChild>
-            <TabButton>保存・履歴</TabButton>
+            <TabButton>{t('tabs.history')}</TabButton>
           </TabTrigger>
           <TabTrigger name="settings" href="/settings" asChild>
-            <TabButton>設定</TabButton>
+            <TabButton>{t('tabs.settings')}</TabButton>
           </TabTrigger>
         </CustomTabList>
       </TabList>
@@ -56,11 +59,13 @@ export function TabButton({
 }
 
 export function CustomTabList(props: TabListProps) {
+  const { t } = useTranslation();
+
   return (
     <View {...props} style={styles.tabListContainer}>
       <ThemedView type="backgroundElement" style={styles.innerContainer}>
         <ThemedText type="smallBold" style={styles.brandText}>
-          ひとしずく — Coffee Brew
+          {t('app.webBrand')}
         </ThemedText>
         {props.children}
       </ThemedView>

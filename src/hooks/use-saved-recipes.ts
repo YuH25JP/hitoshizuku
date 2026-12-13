@@ -1,7 +1,10 @@
+import type { TFunction } from 'i18next';
 import { useCallback, useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { BrewInput, BrewRecipe, TasteFeedback } from '@/core';
-import { BREW_METHOD_LABELS, ROAST_LEVEL_LABELS } from '@/core';
+import i18n from '@/i18n';
+import { getBrewMethodLabel, getRoastLevelLabel } from '@/i18n/core-labels';
 import { appStorage } from '@/services/storage';
 
 const SAVED_PRESETS_KEY = 'hitoshizuku:saved_presets:v1';
@@ -32,16 +35,25 @@ function createId(prefix: string): string {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export function buildDefaultRecipeTitle(input: BrewInput, recipe: BrewRecipe): string {
-  const method = BREW_METHOD_LABELS[input.brewMethod];
-  const roast = ROAST_LEVEL_LABELS[input.roastLevel];
-  return `${method}・${roast} (${recipe.targetBeverageG}g)`;
+export function buildDefaultRecipeTitle(
+  input: BrewInput,
+  recipe: BrewRecipe,
+  t: TFunction = i18n.t.bind(i18n),
+): string {
+  const method = getBrewMethodLabel(t, input.brewMethod);
+  const roast = getRoastLevelLabel(t, input.roastLevel);
+  return t('core.defaultRecipeTitle', {
+    method,
+    roast,
+    beverageG: recipe.targetBeverageG,
+  });
 }
 
 /**
  * お気に入りプリセットと抽出履歴をローカル永続化・購読するフック (MOBILE_SPEC.md §2.3, §3)
  */
 export function useSavedRecipes() {
+  const { t } = useTranslation();
   const presets = useSyncExternalStore(
     (cb) => appStorage.subscribe(SAVED_PRESETS_KEY, cb),
     () => appStorage.get<SavedPreset[]>(SAVED_PRESETS_KEY, EMPTY_PRESETS),
@@ -62,7 +74,7 @@ export function useSavedRecipes() {
         title:
           trimmed && trimmed.length > 0
             ? trimmed
-            : buildDefaultRecipeTitle(params.input, params.recipe),
+            : buildDefaultRecipeTitle(params.input, params.recipe, t),
         createdAt: new Date().toISOString(),
         input: params.input,
         recipe: params.recipe,
@@ -71,7 +83,7 @@ export function useSavedRecipes() {
       appStorage.set(SAVED_PRESETS_KEY, [entry, ...current]);
       return entry;
     },
-    [],
+    [t],
   );
 
   const deletePreset = useCallback((id: string): void => {
@@ -94,7 +106,7 @@ export function useSavedRecipes() {
         id: createId('brew'),
         title:
           params.title?.trim() ||
-          buildDefaultRecipeTitle(params.input, params.recipe),
+          buildDefaultRecipeTitle(params.input, params.recipe, t),
         brewedAt: new Date().toISOString(),
         actualDurationSec: params.actualDurationSec,
         input: params.input,
@@ -109,7 +121,7 @@ export function useSavedRecipes() {
       appStorage.set(BREW_HISTORY_KEY, [entry, ...current].slice(0, 100));
       return entry;
     },
-    [],
+    [t],
   );
 
   const updateHistoryFeedback = useCallback(

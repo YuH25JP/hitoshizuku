@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "hitoshizuku",
+    "name": "Hitoshizuku",
     "slug": "hitoshizuku",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,7 +8,14 @@
     "scheme": "hitoshizuku",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true
+      }
+    },
+    "locales": {
+      "ja": "./locales/ja.json",
+      "en": "./locales/en.json"
     },
     "android": {
       "adaptiveIcon": {
@@ -35,7 +42,13 @@
         }
       ],
       "expo-sqlite",
-      "expo-audio"
+      "expo-audio",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": ["en", "ja"]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

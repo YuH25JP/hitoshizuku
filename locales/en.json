@@ -1,0 +1,8 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Hitoshizuku"
+  },
+  "android": {
+    "app_name": "Hitoshizuku"
+  }
+}

@@ -1,8 +1,10 @@
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { formatSecondsAsMmSs, type PourStep } from '@/core';
 import { useTheme } from '@/hooks/use-theme';
+import { getPourStepNote } from '@/i18n/core-labels';
 
 export interface PourStepListProps {
   steps: readonly PourStep[];
@@ -11,6 +13,7 @@ export interface PourStepListProps {
 
 export function PourStepList({ steps, activeStepNumber }: PourStepListProps) {
   const theme = useTheme();
+  const { t } = useTranslation();
 
   return (
     <View
@@ -22,7 +25,7 @@ export function PourStepList({ steps, activeStepNumber }: PourStepListProps) {
         },
       ]}>
       <Text style={[styles.sectionTitle, { color: theme.text }]}>
-        注湯スケジュール（全 {steps.length} 投）
+        {t('pourStepList.title', { count: steps.length })}
       </Text>
 
       <View style={styles.list}>
@@ -61,7 +64,7 @@ export function PourStepList({ steps, activeStepNumber }: PourStepListProps) {
                         color: isActive ? theme.onAccent : theme.text,
                       },
                     ]}>
-                    {step.step}投目
+                    {t('pourStepList.stepBadge', { step: step.step })}
                   </Text>
                 </View>
                 <Text
@@ -69,7 +72,9 @@ export function PourStepList({ steps, activeStepNumber }: PourStepListProps) {
                     styles.timeText,
                     { color: theme.text },
                   ]}>
-                  {formatSecondsAsMmSs(step.startSec)}〜
+                  {t('pourStepList.startTime', {
+                    time: formatSecondsAsMmSs(step.startSec),
+                  })}
                 </Text>
               </View>
 
@@ -78,17 +83,20 @@ export function PourStepList({ steps, activeStepNumber }: PourStepListProps) {
                   <Text
                     selectable
                     style={[styles.totalWaterText, { color: theme.text }]}>
-                    計 {step.targetTotalG} g
+                    {t('pourStepList.totalWater', { grams: step.targetTotalG })}
                   </Text>
                   <Text
                     selectable
                     style={[styles.addWaterText, { color: theme.accent }]}>
-                    （+{step.addWaterG}g / 約{step.pourDurationSec}秒）
+                    {t('pourStepList.addWaterDetail', {
+                      addG: step.addWaterG,
+                      durationSec: step.pourDurationSec,
+                    })}
                   </Text>
                 </View>
                 <Text
                   style={[styles.noteText, { color: theme.textSecondary }]}>
-                  {step.noteJa}
+                  {getPourStepNote(t, step)}
                 </Text>
               </View>
             </View>

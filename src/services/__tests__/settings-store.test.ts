@@ -4,6 +4,7 @@ import {
   DEFAULT_APP_SETTINGS,
   normalizeAppSettings,
   resolveColorScheme,
+  resolveLanguage,
   settingsStore,
 } from '@/services/settings-store';
 
@@ -76,7 +77,17 @@ describe('settings-store', () => {
       themePreference: 'system',
       timerHapticsEnabled: false,
       timerSoundEnabled: false,
+      languagePreference: 'system',
     });
+    expect(
+      normalizeAppSettings({ languagePreference: 'ja', extra: 123 }),
+    ).toEqual({
+      themePreference: 'system',
+      languagePreference: 'ja',
+    });
+    expect(normalizeAppSettings({ languagePreference: 'fr' })).toEqual(
+      DEFAULT_APP_SETTINGS,
+    );
   });
 
   it('resets settings back to defaults', () => {
@@ -93,6 +104,18 @@ describe('settings-store', () => {
 
     settingsStore.reset();
     expect(settingsStore.get()).toEqual(DEFAULT_APP_SETTINGS);
+  });
+});
+
+describe('resolveLanguage', () => {
+  it('follows device language when preference is system', () => {
+    expect(resolveLanguage('system', 'ja')).toBe('ja');
+    expect(resolveLanguage('system', 'en')).toBe('en');
+  });
+
+  it('overrides device language when ja or en is explicitly chosen', () => {
+    expect(resolveLanguage('ja', 'en')).toBe('ja');
+    expect(resolveLanguage('en', 'ja')).toBe('en');
   });
 });
 

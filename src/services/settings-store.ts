@@ -1,4 +1,18 @@
+import {
+  isLanguagePreference,
+  LANGUAGE_PREFERENCE_VALUES,
+  resolveLanguage,
+  type LanguagePreference,
+  type SupportedLanguage,
+} from '@/i18n/locale';
 import { appStorage } from '@/services/storage';
+
+export {
+  LANGUAGE_PREFERENCE_VALUES,
+  resolveLanguage,
+  type LanguagePreference,
+  type SupportedLanguage,
+};
 
 const APP_SETTINGS_KEY = 'hitoshizuku:app_settings:v1';
 
@@ -37,6 +51,7 @@ export interface AppSettings {
   themePreference: ThemePreference;
   timerHapticsEnabled: boolean;
   timerSoundEnabled: boolean;
+  languagePreference: LanguagePreference;
 }
 
 export type AppSettingKey = keyof AppSettings;
@@ -45,6 +60,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   themePreference: 'system',
   timerHapticsEnabled: true,
   timerSoundEnabled: true,
+  languagePreference: 'system',
 };
 
 function isThemePreference(value: unknown): value is ThemePreference {
@@ -80,6 +96,13 @@ export function normalizeAppSettings(raw: unknown): AppSettings {
     themePreference === DEFAULT_APP_SETTINGS.themePreference &&
     timerHapticsEnabled === DEFAULT_APP_SETTINGS.timerHapticsEnabled &&
     timerSoundEnabled === DEFAULT_APP_SETTINGS.timerSoundEnabled
+  const languagePreference = isLanguagePreference(record.languagePreference)
+    ? record.languagePreference
+    : DEFAULT_APP_SETTINGS.languagePreference;
+
+  if (
+    themePreference === DEFAULT_APP_SETTINGS.themePreference &&
+    languagePreference === DEFAULT_APP_SETTINGS.languagePreference
   ) {
     return DEFAULT_APP_SETTINGS;
   }
@@ -89,6 +112,7 @@ export function normalizeAppSettings(raw: unknown): AppSettings {
     themePreference,
     timerHapticsEnabled,
     timerSoundEnabled,
+    languagePreference,
   };
 }
 

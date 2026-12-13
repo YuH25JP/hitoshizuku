@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Platform,
   Pressable,
@@ -31,6 +32,7 @@ import { useBrewSession } from '@/state/brew-session';
 export default function RecipeBuilderScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const { input, recipe, activeTitle, updateInput, resetInput } =
     useBrewSession();
   const { savePreset } = useSavedRecipes();
@@ -45,13 +47,12 @@ export default function RecipeBuilderScreen() {
       input,
       recipe,
     });
+    const notice = t('recipeBuilder.savedNotice', { title: saved.title });
     setPresetTitle('');
-    setSavedNotice(`「${saved.title}」を保存しました`);
+    setSavedNotice(notice);
     void feedback.onControlTap();
     setTimeout(() => {
-      setSavedNotice((current) =>
-        current === `「${saved.title}」を保存しました` ? null : current,
-      );
+      setSavedNotice((current) => (current === notice ? null : current));
     }, 2500);
   };
 
@@ -80,12 +81,12 @@ export default function RecipeBuilderScreen() {
         <View style={styles.headerRow}>
           <View style={styles.headerTitles}>
             <Text style={[styles.appTitle, { color: theme.text }]}>
-              ひとしずく
+              {t('app.name')}
             </Text>
             <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
               {activeTitle
-                ? `読込中: ${activeTitle}`
-                : '豆と好みに合わせた4:6・質量保存レシピ算出'}
+                ? t('recipeBuilder.subtitleLoaded', { title: activeTitle })
+                : t('recipeBuilder.subtitleDefault')}
             </Text>
           </View>
           <Pressable
@@ -102,7 +103,7 @@ export default function RecipeBuilderScreen() {
               },
             ]}>
             <Text style={[styles.resetChipText, { color: theme.textSecondary }]}>
-              初期値に戻す
+              {t('recipeBuilder.resetToDefault')}
             </Text>
           </Pressable>
         </View>
@@ -125,7 +126,7 @@ export default function RecipeBuilderScreen() {
             },
           ]}>
           <Text style={[styles.brewCtaText, { color: theme.onAccent }]}>
-            このレシピで抽出タイマーを開く
+            {t('recipeBuilder.openTimerCta')}
           </Text>
         </Pressable>
 
@@ -142,13 +143,13 @@ export default function RecipeBuilderScreen() {
             },
           ]}>
           <Text style={[styles.saveTitle, { color: theme.text }]}>
-            お気に入りレシピとして保存
+            {t('recipeBuilder.saveCardTitle')}
           </Text>
           <View style={styles.saveInputRow}>
             <TextInput
               value={presetTitle}
               onChangeText={setPresetTitle}
-              placeholder={buildDefaultRecipeTitle(input, recipe)}
+              placeholder={buildDefaultRecipeTitle(input, recipe, t)}
               placeholderTextColor={theme.textSecondary}
               style={[
                 styles.textInput,
@@ -171,7 +172,7 @@ export default function RecipeBuilderScreen() {
                 },
               ]}>
               <Text style={[styles.saveButtonText, { color: theme.text }]}>
-                保存
+                {t('common.save')}
               </Text>
             </Pressable>
           </View>

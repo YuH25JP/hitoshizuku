@@ -21,6 +21,7 @@ import type {
   BrewInput,
   BrewMethod,
   BrewRecipe,
+  GrinderClicksSpec,
   GrinderModel,
   GrindProfile,
   GrindSetting,
@@ -69,32 +70,45 @@ export function calculateWaterTempC(input: BrewInput): number {
 }
 
 /**
- * 粒度 [μm] から各ミルのクリック数目安文字列を算出する
+ * 粒度 [μm] から各ミルのクリック数目安を算出する
  */
 function estimateGrinderClicks(
   micron: number,
   grinderModel: GrinderModel,
-): string | undefined {
+): { text?: string; spec?: GrinderClicksSpec } {
   switch (grinderModel) {
     case 'comandante_c40': {
       // 約 30 μm / click 換算
       const center = Math.round(micron / 30);
-      return `${center - 1}〜${center + 1} clicks`;
+      const min = center - 1;
+      const max = center + 1;
+      return {
+        text: `${min}〜${max} clicks`,
+        spec: { kind: 'range', min, max },
+      };
     }
     case 'timemore_c2': {
       // 約 36 μm / click 換算
       const center = Math.round(micron / 36);
-      return `${center - 1}〜${center + 1} clicks`;
+      const min = center - 1;
+      const max = center + 1;
+      return {
+        text: `${min}〜${max} clicks`,
+        spec: { kind: 'range', min, max },
+      };
     }
     case '1zpresso_k_ultra': {
       // 約 11 μm / click 換算（1回転10目盛り）
       const clicks = Math.round(micron / 11);
       const dial = roundToStep(clicks / 10, 0.1).toFixed(1);
-      return `ダイヤル約 ${dial}（約 ${clicks} clicks）`;
+      return {
+        text: `ダイヤル約 ${dial}（約 ${clicks} clicks）`,
+        spec: { kind: 'dial', dial, clicks },
+      };
     }
     case 'generic':
     default:
-      return undefined;
+      return {};
   }
 }
 
@@ -143,11 +157,14 @@ export function resolveGrindSetting(params: {
     clamp(baseMicron + ROAST_MICRON_OFFSET[roastLevel] + batchOffset, 400, 1200),
   );
 
+  const clicks = estimateGrinderClicks(micronEstimate, grinderModel);
+
   return {
     profile,
     labelJa: GRIND_PROFILE_LABELS[profile],
     micronEstimate,
-    grinderClicks: estimateGrinderClicks(micronEstimate, grinderModel),
+    grinderClicks: clicks.text,
+    grinderClicksSpec: clicks.spec,
   };
 }
 
@@ -182,6 +199,7 @@ function buildImmersionSchedule(params: {
       targetTotalG: adjustedBloomG,
       role: 'bloom_and_flavor_base',
       noteJa: POUR_ROLE_NOTES.bloom_and_flavor_base,
+      noteKey: 'bloom_and_flavor_base',
     },
     {
       step: 2,
@@ -191,6 +209,7 @@ function buildImmersionSchedule(params: {
       targetTotalG: adjustedBloomG + mainPourG,
       role: 'immersion_pour',
       noteJa: secondStepNote,
+      noteKey: isFrenchPress ? 'french_press_steep' : 'aeropress_press',
     },
   ];
 
