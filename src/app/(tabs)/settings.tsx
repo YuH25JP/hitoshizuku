@@ -105,23 +105,22 @@ export default function SettingsScreen() {
     },
     {
       id: 'timer-feedback',
-      title: 'タイマー通知',
-      footer:
-        'サウンドは他のアプリで再生中の音楽を止めずに重ねて鳴ります。端末がマナーモードのときは無音になります。',
+      title: t('settings.sections.timerNotifications.title'),
+      footer: t('settings.sections.timerNotifications.footer'),
       items: [
         {
           id: 'timer-haptics',
           kind: 'toggle',
-          title: '振動通知',
-          description: '注湯の開始・切り替え・完了時にバイブレーションでお知らせします。',
+          title: t('settings.timerHaptics.title'),
+          description: t('settings.timerHaptics.description'),
           value: settings.timerHapticsEnabled,
           onChange: (value: boolean) => setSetting('timerHapticsEnabled', value),
         },
         {
           id: 'timer-sound',
           kind: 'toggle',
-          title: 'サウンド通知',
-          description: '注湯の開始・切り替え・完了時に軽いチャイム音でお知らせします。',
+          title: t('settings.timerSound.title'),
+          description: t('settings.timerSound.description'),
           value: settings.timerSoundEnabled,
           onChange: (value: boolean) => setSetting('timerSoundEnabled', value),
         },
