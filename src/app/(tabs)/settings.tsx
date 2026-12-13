@@ -69,7 +69,7 @@ export default function SettingsScreen() {
   const isDefaultSettings =
     settings.themePreference === DEFAULT_APP_SETTINGS.themePreference &&
     settings.timerHapticsEnabled === DEFAULT_APP_SETTINGS.timerHapticsEnabled &&
-    settings.timerSoundEnabled === DEFAULT_APP_SETTINGS.timerSoundEnable &&
+    settings.timerSoundEnabled === DEFAULT_APP_SETTINGS.timerSoundEnabled &&
     settings.languagePreference === DEFAULT_APP_SETTINGS.languagePreference;
 
   const sections: readonly SettingSectionConfig[] = [
