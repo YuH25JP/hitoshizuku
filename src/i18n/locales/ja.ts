@@ -145,7 +145,7 @@ export const ja = {
   brew: {
     summaryMethodDefault: '{{method}}・{{roast}}',
     summaryNumbers: '粉 {{dose}}g / 総湯量 {{water}}g / {{temp}}℃',
-    hapticsLabel: '振動通知',
+    notificationsLabel: '通知',
     completedMessage:
       '抽出履歴に自動記録しました。味の感想を残すと次回のレシピ補正に使えます。',
     recordTasteCta: '抽出履歴で味を記録する',
@@ -212,6 +212,11 @@ export const ja = {
         title: '表示・外観',
         footer: '適用テーマ: {{theme}} / 表示言語: {{language}}',
       },
+      timerNotifications: {
+        title: 'タイマー通知',
+        footer:
+          'サウンドは他のアプリで再生中の音楽を止めずに重ねて鳴ります。端末がマナーモードのときは無音になります。',
+      },
       appInfo: {
         title: 'アプリについて',
       },
@@ -243,6 +248,16 @@ export const ja = {
         ja: '日本語',
         en: 'English',
       },
+    },
+    timerHaptics: {
+      title: '振動通知',
+      description:
+        '注湯の開始・切り替え・完了時にバイブレーションでお知らせします。',
+    },
+    timerSound: {
+      title: 'サウンド通知',
+      description:
+        '注湯の開始・切り替え・完了時に軽いチャイム音でお知らせします。',
     },
     appName: 'アプリ名',
     version: 'バージョン',

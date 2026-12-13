@@ -131,7 +131,7 @@ function BrewTimerContent() {
           <View style={styles.notificationToggleBox}>
             <Text
               style={[styles.notificationLabel, { color: theme.textSecondary }]}>
-              通知
+              {t('brew.notificationsLabel')}
             </Text>
             <Switch
               value={notificationsEnabled}

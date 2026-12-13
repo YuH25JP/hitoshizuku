@@ -151,7 +151,7 @@ export const en: TranslationResources = {
   brew: {
     summaryMethodDefault: '{{method}} · {{roast}}',
     summaryNumbers: 'Dose {{dose}}g / Water {{water}}g / {{temp}}°C',
-    hapticsLabel: 'Haptics',
+    notificationsLabel: 'Alerts',
     completedMessage:
       'Automatically saved to brew history. Add taste feedback to tune your next brew.',
     recordTasteCta: 'Log Taste in History',
@@ -217,6 +217,11 @@ export const en: TranslationResources = {
         title: 'Appearance & Display',
         footer: 'Active theme: {{theme}} / Language: {{language}}',
       },
+      timerNotifications: {
+        title: 'Timer Notifications',
+        footer:
+          'Sound mixes with audio playing in other apps without pausing it. No sound will play while your device is in silent mode.',
+      },
       appInfo: {
         title: 'About',
       },
@@ -248,6 +253,15 @@ export const en: TranslationResources = {
         ja: '日本語',
         en: 'English',
       },
+    },
+    timerHaptics: {
+      title: 'Haptics',
+      description: 'Vibrate when a pour starts, transitions, or finishes.',
+    },
+    timerSound: {
+      title: 'Sound',
+      description:
+        'Play a gentle chime when a pour starts, transitions, or finishes.',
     },
     appName: 'App Name',
     version: 'Version',
